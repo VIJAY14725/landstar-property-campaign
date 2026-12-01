@@ -1,0 +1,988 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>LAND-STAR Campaign Builder</title>
+  <style>
+    :root{font-family:Inter,"Segoe UI",Arial,sans-serif;color:#1d2b34;background:#f3f6f7;font-synthesis:none}
+    *{box-sizing:border-box}
+    body{margin:0}
+    header{background:#173d50;color:#fff;padding:22px max(24px,calc((100vw - 1180px)/2))}
+    header strong{font-size:20px;letter-spacing:.02em}
+    header p{margin:8px 0 0;color:#d9e6ea;font-size:14px}
+    main{max-width:1180px;margin:26px auto;padding:0 20px 50px}
+    .intro{margin-bottom:20px}
+    .intro h1{font-size:27px;margin:0 0 8px}
+    .intro p{margin:0;color:#52636d;line-height:1.55}
+    .layout{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(340px,.9fr);gap:22px;align-items:start}
+    .panel{background:#fff;border:1px solid #dce4e7;border-radius:12px;box-shadow:0 4px 16px #163a4b0d}
+    .form-panel{padding:22px}
+    .preview-panel{position:sticky;top:16px;overflow:hidden}
+    .preview-head{padding:18px 20px;border-bottom:1px solid #e1e8eb}
+    .preview-head h2{margin:0;font-size:18px}
+    .preview-head p{margin:5px 0 0;color:#61717a;font-size:13px}
+    iframe{width:100%;height:760px;border:0;background:#f1f2f2}
+    fieldset{padding:0;margin:0 0 22px;border:0}
+    legend{width:100%;padding:0 0 10px;margin-bottom:12px;border-bottom:1px solid #e5ebed;font-size:16px;font-weight:700;color:#244b5c}
+    .fields{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+    .field{min-width:0}
+    .field.wide{grid-column:1/-1}
+    label{display:block;margin-bottom:6px;font-size:13px;font-weight:650}
+    label .required{color:#ae3e31}
+    input,textarea{width:100%;border:1px solid #cbd6da;border-radius:7px;padding:10px 11px;background:#fff;color:#1d2b34;font:inherit;font-size:14px}
+    input:focus,textarea:focus{outline:3px solid #cde2eb;border-color:#39728a}
+    textarea{min-height:74px;resize:vertical}
+    input[type=file]{padding:9px;font-size:13px}
+    .hint{display:block;margin-top:5px;color:#65757d;font-size:12px;line-height:1.4}
+    .upload-box{padding:14px;border:1px dashed #9bb2bc;border-radius:8px;background:#f8fbfc}
+    .upload-box+.upload-box{margin-top:12px}
+    .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:4px}
+    .auth-controls{display:flex;align-items:center;gap:10px;margin-top:14px}
+    .auth-status{font-size:13px;color:#d9e6ea}
+    button{border:0;border-radius:7px;padding:12px 16px;background:#24566d;color:#fff;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+    button:hover{background:#174357}
+    button.secondary{background:#e8eff2;color:#23495a}
+    button.secondary:hover{background:#d9e6eb}
+    button:disabled{opacity:.5;cursor:not-allowed}
+    .status{margin-top:13px;padding:11px 12px;border-radius:7px;font-size:13px;line-height:1.5;white-space:pre-line}
+    .status:empty{display:none}
+    .status.error{background:#fff0ee;color:#8d2b20}
+    .status.success{background:#eaf6ef;color:#24603b}
+    .instructions{margin-top:18px;padding:16px;background:#f1f6f8;border-radius:8px;font-size:13px;line-height:1.55;color:#334c58}
+    .instructions h3{margin:0 0 7px;font-size:14px}
+    .instructions ol{margin:7px 0 0;padding-left:20px}
+    .privacy{font-size:12px;color:#65757d;margin-top:15px}
+    dialog{width:min(560px,calc(100% - 28px));border:1px solid #cbd6da;border-radius:12px;padding:22px;color:#1d2b34;box-shadow:0 12px 50px #102d3a55}
+    dialog::backdrop{background:#102d3a88}
+    dialog h2{margin:0 0 12px;font-size:20px}
+    dialog p{line-height:1.5}
+    .confirmation-check{display:flex;gap:9px;align-items:flex-start;margin:14px 0;font-size:14px;line-height:1.45}
+    .confirmation-check input{width:auto;margin-top:3px}
+    .dialog-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}
+    .send-progress{margin-top:12px;color:#52636d;font-size:13px}
+    @media(max-width:850px){.layout{grid-template-columns:1fr}.preview-panel{position:static}.preview-panel iframe{height:680px}}
+    @media(max-width:540px){main{padding:0 12px 30px;margin-top:18px}.form-panel{padding:16px}.fields{grid-template-columns:1fr}.field.wide{grid-column:auto}.preview-panel iframe{height:600px}header{padding:18px 16px}}
+  </style>
+</head>
+<body>
+  <header>
+    <strong>LAND-STAR <span style="font-weight:400">| Campaign Builder</span></strong>
+    <p>Prepare, preview, and send a personalized property campaign using your company Microsoft 365 account.</p>
+    <div class="auth-controls">
+      <button type="button" id="sign-in-button" disabled>Sign in with Microsoft</button>
+      <button type="button" class="secondary" id="sign-out-button" hidden>Sign out</button>
+      <span class="auth-status" id="auth-status" role="status" aria-live="polite">Checking Microsoft campaign setup…</span>
+    </div>
+  </header>
+  <main>
+    <div class="intro">
+      <h1>Build a property campaign</h1>
+      <p>Enter the property and contact details, add the photos and recipient list, review the email, then confirm to send individual messages.</p>
+    </div>
+    <div class="layout">
+      <section class="panel form-panel" aria-label="Campaign details">
+        <form id="campaign-form">
+          <fieldset>
+            <legend>1. Property details</legend>
+            <div class="fields" id="property-fields"></div>
+          </fieldset>
+          <fieldset>
+            <legend>2. Agent and company contact</legend>
+            <div class="fields" id="contact-fields"></div>
+          </fieldset>
+          <fieldset>
+            <legend>3. Links and compliance</legend>
+            <div class="fields" id="compliance-fields"></div>
+          </fieldset>
+          <fieldset>
+            <legend>4. Images and recipients</legend>
+            <div class="upload-box">
+              <label for="details-file">Property and campaign details CSV (optional)</label>
+              <input id="details-file" type="file" accept=".csv,text/csv">
+              <span class="hint">A spreadsheet exported as CSV with the same column names as the campaign CSV can fill in the form. Only its first data row is used.</span>
+            </div>
+            <div class="upload-box">
+              <label for="logo-file">Company logo</label>
+              <input id="logo-file" type="file" accept=".png,.jpg,.jpeg,.gif,.bmp,image/png,image/jpeg,image/gif,image/bmp">
+              <button type="button" class="secondary" id="default-logo-button" style="margin-top:9px">Restore default Logo.svg</button>
+              <span class="hint">The LAND-STAR Logo.svg beside this app is used by default and converted to PNG for Outlook. Choose a file above to use a different logo.</span>
+            </div>
+            <div class="upload-box">
+              <label for="hero-file">Property slideshow photos <span class="required">*</span></label>
+              <input id="hero-file" type="file" accept=".png,.jpg,.jpeg,.gif,.bmp,image/png,image/jpeg,image/gif,image/bmp" multiple required>
+              <span class="hint">Select 2–5 photos in slide order. The builder makes a looping GIF with 1.5 seconds per photo (2 MB maximum). Some Outlook versions show only the first photo.</span>
+              <span class="hint" id="slide-count">No slideshow photos selected.</span>
+            </div>
+            <div class="upload-box">
+              <label for="mark-file">Optional agent or team mark</label>
+              <input id="mark-file" type="file" accept=".png,.jpg,.jpeg,.gif,.bmp,image/png,image/jpeg,image/gif,image/bmp">
+            </div>
+            <div class="upload-box">
+              <label for="recipients-file">Recipient CSV <span class="required">*</span></label>
+              <input id="recipients-file" type="file" accept=".csv,text/csv" required>
+              <span class="hint">Include columns <code>RecipientEmail</code> and <code>RecipientFirstName</code>, one recipient per row. Existing campaign CSVs are also supported.</span>
+              <span class="hint">Maximum 1,000 recipients per run. Duplicate addresses are rejected.</span>
+              <span class="hint" id="recipient-count">No recipient list uploaded.</span>
+            </div>
+          </fieldset>
+          <div class="actions">
+            <button type="button" id="send-button" disabled>Review and send campaign</button>
+            <button type="button" class="secondary" id="stop-send-button" hidden>Stop after current email</button>
+            <button type="button" id="download-button">Download campaign files</button>
+            <button type="button" class="secondary" id="clear-button">Clear form</button>
+          </div>
+          <div id="send-progress" class="send-progress" role="status" aria-live="polite"></div>
+          <div id="status" class="status" role="status" aria-live="polite"></div>
+          <div class="instructions">
+            <h3>Sending securely</h3>
+            <ol>
+              <li>Sign in with the Microsoft 365 account that should send the campaign.</li>
+              <li>Review the preview, recipient list, property facts, links, and compliance details.</li>
+              <li>Confirm the campaign in the final review dialog. Messages are sent one at a time and saved to Sent Items.</li>
+              <li>Use <strong>Download campaign files</strong> if you still need the legacy Outlook-draft workflow.</li>
+            </ol>
+          </div>
+          <p class="privacy">Uploads stay in this browser until you send. On confirmation, each personalized message and its inline images are sent directly to Microsoft Graph using your signed-in account. The app does not store recipient lists on a server. Microsoft 365 may throttle or reject sends; a 202 response means accepted for processing, not confirmed delivery.</p>
+        </form>
+      </section>
+      <section class="panel preview-panel" aria-label="Email preview">
+        <div class="preview-head">
+          <h2>Email preview</h2>
+          <p>Preview uses the first recipient. Uploaded images are sent as inline attachments.</p>
+        </div>
+        <iframe id="preview" title="Campaign email preview" sandbox=""></iframe>
+      </section>
+    </div>
+  </main>
+  <dialog id="send-confirmation" aria-labelledby="confirm-title">
+    <h2 id="confirm-title">Confirm campaign send</h2>
+    <p id="confirm-summary"></p>
+    <label class="confirmation-check"><input id="confirm-review" type="checkbox"> I reviewed the email, property details, images, links, sender account, and recipient count.</label>
+    <label class="confirmation-check"><input id="confirm-permission" type="checkbox"> I confirm recipients are authorized to receive this marketing message and the unsubscribe link works.</label>
+    <p><strong>Sending cannot be undone.</strong> The app sends one personalized email per recipient and stops on the first error; it never automatically retries an uncertain send.</p>
+    <div class="dialog-actions">
+      <button type="button" class="secondary" id="cancel-send-button">Cancel</button>
+      <button type="button" id="confirm-send-button" disabled>Send now</button>
+    </div>
+  </dialog>
+  <script type="module" src="./campaign-auth.js"></script>
+  <script type="text/plain" id="email-template">
+<!doctype html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="x-apple-disable-message-reformatting">
+  <title>{{PropertyAddress}} | LAND-STAR Real Estate</title>
+</head>
+<body style="margin:0;padding:0;background-color:#f1f2f2;font-family:Arial,Helvetica,sans-serif;color:#ffffff;-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%;">
+  <div style="display:none;font-size:1px;color:#f1f2f2;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden; mso-hide:all;">{{Preheader}}</div>
+  <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" bgcolor="#f1f2f2" style="border-collapse:collapse;width:100%;background-color:#f1f2f2;">
+    <tr><td align="center" style="padding:8px 8px;">
+      <!--[if mso]><table role="presentation" width="600" align="center" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
+      <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" bgcolor="#84949a" style="border-collapse:collapse;width:100%;max-width:600px;background-color:#84949a;">
+        <tr><td bgcolor="#84949a" style="padding:10px 16px;color:#ffffff;font-size:13px;line-height:19px;">
+          <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" style="border-collapse:collapse;width:100%;"><tr>
+            <td align="left" style="font-family:Arial,Helvetica,sans-serif;font-size:13px;"><a href="{{VIEW_IN_BROWSER_URL}}" style="color:#ffffff;text-decoration:underline;">View this email in your browser</a></td>
+            <td align="right" style="font-family:Arial,Helvetica,sans-serif;font-size:13px;"><a href="{{NEWSLETTER_URL}}" style="color:#ffffff;text-decoration:underline;">Sign up for newsletter</a></td>
+          </tr></table>
+        </td></tr>
+        <tr><td align="center" bgcolor="#2e5369" style="padding:8px 12px;background-color:#2e5369;">
+          <table role="presentation" width="390" align="center" border="0" cellpadding="0" cellspacing="0" style="border-collapse:collapse;width:100%;max-width:390px;">
+            <tr>
+              <td width="126" align="right" valign="middle" style="padding:0 12px 0 0;">
+                <a href="{{COMPANY_WEBSITE_URL}}" style="text-decoration:none;"><img src="cid:landstar-logo" width="110" alt="LAND-STAR logo" border="0" style="display:block;width:110px;max-width:100%;height:auto;border:0;outline:none;text-decoration:none;"></a>
+              </td>
+              <td align="left" valign="middle" style="font-family:Arial,Helvetica,sans-serif;font-size:18px;line-height:24px;font-weight:bold;">
+                <a href="{{COMPANY_WEBSITE_URL}}" style="color:#ffffff;text-decoration:none;">LAND-STAR Real Estate LLC</a>
+              </td>
+            </tr>
+          </table>
+        </td></tr>
+        <tr><td bgcolor="#84949a" style="padding:10px 14px 0;background-color:#84949a;">
+          <a href="{{PROPERTY_URL}}" style="text-decoration:none;"><img src="cid:property-hero" width="564" alt="Property slideshow for {{PropertyAddress}}" border="0" style="display:block;width:100%;max-width:564px;height:auto;border:0;outline:none;text-decoration:none;color:#ffffff;font-family:Arial,Helvetica,sans-serif;font-size:15px;"></a>
+        </td></tr>
+        <tr><td bgcolor="#84949a" align="center" style="padding:12px 20px 2px;background-color:#84949a;color:#ffffff;font-family:Arial,Helvetica,sans-serif;">
+          <div style="padding-bottom:14px;font-size:15px;line-height:22px;">Hello {{RecipientFirstName}},</div>
+          <div style="font-size:22px;line-height:29px;font-weight:normal;">{{PropertyAddress}}</div>
+          <div style="padding-top:9px;font-size:18px;line-height:25px;">{{City}}, {{COUNTY}} County, {{STATE}}</div>
+          <div style="padding-top:9px;font-size:19px;line-height:27px;">{{ACREAGE}} Acres&nbsp; | &nbsp;{{PRICE}}</div>
+        </td></tr>
+        <tr><td bgcolor="#84949a" style="padding:14px 28px 12px;background-color:#84949a;color:#ffffff;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:25px;">
+          <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" style="border-collapse:collapse;width:100%;color:#ffffff;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:25px;">
+            <tr><td width="24" valign="top" style="padding:2px 5px 5px 0;">&#8226;</td><td style="padding:2px 0 5px;">{{HIGHLIGHT_1}}</td></tr>
+            <tr><td width="24" valign="top" style="padding:2px 5px 5px 0;">&#8226;</td><td style="padding:2px 0 5px;">{{HIGHLIGHT_2}}</td></tr>
+            <tr><td width="24" valign="top" style="padding:2px 5px 5px 0;">&#8226;</td><td style="padding:2px 0 5px;">{{HIGHLIGHT_3}}</td></tr>
+          </table>
+        </td></tr>
+        <tr><td bgcolor="#84949a" style="padding:12px 18px 22px;background-color:#84949a;">
+          <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" style="border-collapse:collapse;width:100%;"><tr><td bgcolor="#ffffff" align="center" style="padding:19px 12px;background-color:#ffffff;">
+            <a href="{{PROPERTY_URL}}" style="display:block;color:#84949a;text-decoration:none;font-family:Arial,Helvetica,sans-serif;font-size:18px;line-height:24px;font-weight:bold;">View Property</a>
+          </td></tr></table>
+        </td></tr>
+        <tr><td bgcolor="#2e5369" align="center" style="padding:15px 18px;background-color:#2e5369;">
+          <!-- Optional: replace with a real agent/team mark and attach it using CID agent-mark. Remove this img row if unused. -->
+          <img src="cid:agent-mark" width="58" alt="{{AGENT_OR_TEAM_MARK_ALT}}" border="0" style="display:block;width:58px;height:auto;max-height:64px;border:0;outline:none;text-decoration:none;color:#ffffff;font-size:11px;">
+        </td></tr>
+        <tr><td bgcolor="#84949a" style="padding:18px;background-color:#84949a;">
+          <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" bgcolor="#2e5369" style="border-collapse:collapse;width:100%;background-color:#2e5369;"><tr><td align="center" style="padding:24px 14px;color:#ffffff;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:25px;">
+            <strong>{{AGENT_NAME}}</strong><br>
+            <a href="mailto:{{AGENT_EMAIL}}" style="color:#ffffff;text-decoration:underline;">{{AGENT_EMAIL}}</a><br>
+            <a href="tel:{{AGENT_PHONE_TEL}}" style="color:#ffffff;text-decoration:underline;">{{AGENT_PHONE_DISPLAY}}</a><br>
+            {{AGENT_TITLE_OR_LICENSE}}
+          </td></tr></table>
+        </td></tr>
+        <tr><td bgcolor="#2e5369" style="padding:0 18px 18px;background-color:#2e5369;">
+          <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" style="border-collapse:collapse;width:100%;"><tr><td bgcolor="#ffffff" align="center" style="padding:15px 10px;background-color:#ffffff;">
+            <a href="{{ALL_PROPERTIES_URL}}" style="display:block;color:#84949a;text-decoration:none;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:22px;">View All Commercial Properties</a>
+          </td></tr><tr><td height="10" style="height:10px;line-height:10px;font-size:1px;">&nbsp;</td></tr><tr><td bgcolor="#ffffff" align="center" style="padding:15px 10px;background-color:#ffffff;">
+            <a href="{{DIRECTORY_URL}}" style="display:block;color:#84949a;text-decoration:none;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:22px;">View Company Directory</a>
+          </td></tr></table>
+        </td></tr>
+        <tr><td bgcolor="#2e5369" align="center" style="padding:4px 24px 22px;background-color:#2e5369;color:#ffffff;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:22px;">
+          <a href="tel:{{COMPANY_PHONE_TEL}}" style="color:#ffffff;text-decoration:underline;">{{COMPANY_PHONE_DISPLAY}}</a><br>
+          <a href="mailto:{{COMPANY_EMAIL}}" style="color:#ffffff;text-decoration:underline;">{{COMPANY_EMAIL}}</a><br>
+          <a href="{{COMPANY_WEBSITE_URL}}" style="color:#ffffff;text-decoration:underline;">{{COMPANY_WEBSITE_DISPLAY}}</a>
+          <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" style="border-collapse:collapse;width:100%;"><tr><td style="padding:21px 0 15px;border-bottom:1px solid #ffffff;font-size:1px;line-height:1px;">&nbsp;</td></tr></table>
+          <p style="margin:19px 0 8px;font-size:12px;line-height:19px;">&copy; {{YEAR}} {{LEGAL_COMPANY_NAME}}. All rights reserved.</p>
+          <p style="margin:8px 0 16px;font-size:12px;line-height:19px;">Our mailing address is:<br>{{COMPANY_MAILING_ADDRESS}}</p>
+          <p style="margin:8px 0;font-size:12px;line-height:19px;">{{COMPLIANCE_REASON_TEXT}}</p>
+          <p style="margin:8px 0 16px;font-size:12px;line-height:19px;">You can <a href="{{PREFERENCES_URL}}" style="color:#ffffff;text-decoration:underline;">update your preferences</a> or <a href="{{UNSUBSCRIBE_URL}}" style="color:#ffffff;text-decoration:underline;">unsubscribe from this list</a>.</p>
+          <a href="{{VIEW_IN_BROWSER_URL}}" style="color:#ffffff;text-decoration:underline;font-size:12px;">View this email in your browser</a>
+        </td></tr>
+      </table>
+      <!--[if mso]></td></tr></table><![endif]-->
+    </td></tr>
+  </table>
+</body>
+</html>
+  </script>
+  <script>
+  (function () {
+    "use strict";
+    var columns = [
+      "RecipientEmail","RecipientFirstName","Preheader","PropertyAddress","City","COUNTY","STATE","ACREAGE","PRICE",
+      "HIGHLIGHT_1","HIGHLIGHT_2","HIGHLIGHT_3","PROPERTY_URL","ALL_PROPERTIES_URL","DIRECTORY_URL","NEWSLETTER_URL",
+      "VIEW_IN_BROWSER_URL","AGENT_NAME","AGENT_EMAIL","AGENT_PHONE_TEL","AGENT_PHONE_DISPLAY","AGENT_TITLE_OR_LICENSE",
+      "AGENT_OR_TEAM_MARK_ALT","COMPANY_PHONE_TEL","COMPANY_PHONE_DISPLAY","COMPANY_EMAIL","COMPANY_WEBSITE_URL",
+      "COMPANY_WEBSITE_DISPLAY","LEGAL_COMPANY_NAME","COMPANY_MAILING_ADDRESS","COMPLIANCE_REASON_TEXT",
+      "PREFERENCES_URL","UNSUBSCRIBE_URL","YEAR"
+    ];
+    var groups = [
+      {id:"property-fields",fields:[
+        ["PropertyAddress","Property street address","text",true],["City","City","text",true],["COUNTY","County","text",true],
+        ["STATE","State","text",true],["ACREAGE","Acres","text",true],["PRICE","Price or price guidance","text",true],
+        ["HIGHLIGHT_1","Property highlight 1","textarea",true],["HIGHLIGHT_2","Property highlight 2","textarea",true],
+        ["HIGHLIGHT_3","Property highlight 3","textarea",true],["PROPERTY_URL","Property page URL","url",true],
+        ["Preheader","Short inbox preview text","text",false]
+      ]},
+      {id:"contact-fields",fields:[
+        ["AGENT_NAME","Agent name","text",true],["AGENT_EMAIL","Agent email","email",true],
+        ["AGENT_PHONE_TEL","Agent phone (international digits, e.g. +15125550100)","tel",true],
+        ["AGENT_PHONE_DISPLAY","Agent phone (display format)","tel",true],
+        ["AGENT_TITLE_OR_LICENSE","Agent title or license details","text",true],
+        ["AGENT_OR_TEAM_MARK_ALT","Optional mark description","text",false],
+        ["COMPANY_PHONE_TEL","Company phone (international digits)","tel",true],
+        ["COMPANY_PHONE_DISPLAY","Company phone (display format)","tel",true],
+        ["COMPANY_EMAIL","Company email","email",true],["COMPANY_WEBSITE_URL","Company website URL","url",true],
+        ["COMPANY_WEBSITE_DISPLAY","Company website display text","text",true]
+      ]},
+      {id:"compliance-fields",fields:[
+        ["ALL_PROPERTIES_URL","All properties URL","url",true],["DIRECTORY_URL","Company directory URL","url",true],
+        ["NEWSLETTER_URL","Newsletter signup URL","url",true],["VIEW_IN_BROWSER_URL","View-in-browser URL","url",true],
+        ["LEGAL_COMPANY_NAME","Legal company name","text",true],
+        ["COMPANY_MAILING_ADDRESS","Complete company mailing address","textarea",true],
+        ["COMPLIANCE_REASON_TEXT","Accurate reason the recipient is receiving this message","textarea",true],
+        ["PREFERENCES_URL","Preference center URL","url",true],["UNSUBSCRIBE_URL","Working unsubscribe URL","url",true],
+        ["YEAR","Copyright year","text",true]
+      ]}
+    ];
+    var defaults = {
+      STATE:"TX",YEAR:String(new Date().getFullYear()),AGENT_NAME:"VENKAT(VICTOR) GOTTIPATI",
+      AGENT_EMAIL:"venkat@land-star.us",AGENT_PHONE_TEL:"+12144557623",AGENT_PHONE_DISPLAY:"+1 (214) 455-7623"
+    };
+    var values = {};
+    var images = {};
+    var recipients = [];
+    var form = document.getElementById("campaign-form");
+    var status = document.getElementById("status");
+    var authStatus = document.getElementById("auth-status");
+    var template = document.getElementById("email-template").textContent.trim();
+    var preview = document.getElementById("preview");
+    var emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    var urlFields = ["PROPERTY_URL","ALL_PROPERTIES_URL","DIRECTORY_URL","NEWSLETTER_URL","VIEW_IN_BROWSER_URL","COMPANY_WEBSITE_URL","PREFERENCES_URL","UNSUBSCRIBE_URL"];
+    var authClient = null;
+    var authAccount = null;
+    var sendingCampaign = false;
+    var stopAfterCurrent = false;
+    var campaignRunLocked = false;
+
+    function createFields() {
+      groups.forEach(function (group) {
+        var host = document.getElementById(group.id);
+        group.fields.forEach(function (spec) {
+          var key=spec[0],label=spec[1],type=spec[2],required=spec[3];
+          var wrapper=document.createElement("div");
+          wrapper.className="field"+(type==="textarea"?" wide":"");
+          var labelEl=document.createElement("label");
+          labelEl.htmlFor="field-"+key;
+          labelEl.textContent=label+(required?" *":"");
+          if(required) labelEl.innerHTML=label+" <span class=\"required\" aria-hidden=\"true\">*</span>";
+          var input=document.createElement(type==="textarea"?"textarea":"input");
+          input.id="field-"+key;
+          input.name=key;
+          if(type!=="textarea") input.type=type;
+          input.required=required;
+          input.value=defaults[key]||"";
+          input.addEventListener("input",function(){values[key]=input.value;refreshPreview();});
+          wrapper.appendChild(labelEl);
+          wrapper.appendChild(input);
+          host.appendChild(wrapper);
+          values[key]=input.value;
+        });
+      });
+    }
+
+    function escapeHtml(value) {
+      return String(value==null?"":value).replace(/&/g,"&amp;").replace(/</g,"&lt;")
+        .replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+    }
+    function csvCell(value) {
+      var text=String(value==null?"":value);
+      return '"'+text.replace(/"/g,'""')+'"';
+    }
+    function parseCsv(text) {
+      var parsed=parseCsvGrid(text);
+      var headers=parsed.headers,rows=parsed.rows;
+      var emailIndex=headers.findIndex(function(h){return h.toLowerCase()==="recipientemail";});
+      var nameIndex=headers.findIndex(function(h){return h.toLowerCase()==="recipientfirstname";});
+      if(emailIndex<0||nameIndex<0) throw new Error("CSV must include RecipientEmail and RecipientFirstName columns.");
+      var seenEmails=new Set();
+      var result=rows.filter(function(r){return r.some(function(c){return c.trim()!=="";});}).map(function(r,index){
+        var email=(r[emailIndex]||"").trim(),name=(r[nameIndex]||"").trim();
+        if(!emailPattern.test(email)) throw new Error("Invalid email address on recipient row "+(index+2)+": "+email);
+        if(!name) throw new Error("Missing first name on recipient row "+(index+2)+".");
+        var normalizedEmail=email.toLowerCase();
+        if(seenEmails.has(normalizedEmail)) throw new Error("Duplicate email address on recipient row "+(index+2)+": "+email);
+        seenEmails.add(normalizedEmail);
+        return {RecipientEmail:email,RecipientFirstName:name};
+      });
+      if(!result.length) throw new Error("Recipient CSV has no recipient rows.");
+      return result;
+    }
+    function parseCsvGrid(text) {
+      var rows=[],row=[],cell="",quoted=false;
+      text=text.replace(/^\uFEFF/,"");
+      for(var i=0;i<text.length;i++){
+        var ch=text[i];
+        if(quoted){
+          if(ch==='"'&&text[i+1]==='"'){cell+='"';i++;}
+          else if(ch==='"') quoted=false;
+          else cell+=ch;
+        }else if(ch==='"') quoted=true;
+        else if(ch===","){row.push(cell);cell="";}
+        else if(ch==="\n"){row.push(cell);rows.push(row);row=[];cell="";}
+        else if(ch!=="\r") cell+=ch;
+      }
+      if(quoted) throw new Error("CSV contains an unclosed quoted field.");
+      if(cell.length||row.length){row.push(cell);rows.push(row);}
+      if(rows.length<2) throw new Error("CSV must have a header and at least one data row.");
+      var headers=rows.shift().map(function(h){return h.trim();});
+      return {headers:headers,rows:rows};
+    }
+    function applyCampaignData(headers,row) {
+      var count=0;
+      headers.forEach(function(header,index){
+        if(columns.indexOf(header)<0||header==="RecipientEmail"||header==="RecipientFirstName") return;
+        var input=document.querySelector('[name="'+header+'"]');
+        if(!input) return;
+        input.value=row[index]||"";
+        values[header]=input.value;
+        count++;
+      });
+      refreshPreview();
+      return count;
+    }
+    function tokenValues(recipient) {
+      var result={};
+      columns.forEach(function(key){result[key]=values[key]||"";});
+      result.RecipientEmail=recipient?recipient.RecipientEmail:"";
+      result.RecipientFirstName=recipient?recipient.RecipientFirstName:"First name";
+      return result;
+    }
+    function renderEmail(data,forPreview) {
+      var html=template.replace(/\{\{([A-Za-z0-9_]+)\}\}/g,function(token,key){
+        return Object.prototype.hasOwnProperty.call(data,key)?escapeHtml(data[key]):token;
+      });
+      if(forPreview){
+        html=html.replace(/src="cid:landstar-logo"/g,'src="'+(images.logo?images.logo.data:"")+'"')
+          .replace(/src="cid:property-hero"/g,'src="'+(images.hero?images.hero.data:"")+'"');
+        if(images.mark) html=html.replace(/src="cid:agent-mark"/g,'src="'+images.mark.data+'"');
+        else html=html.replace(/<tr><td bgcolor="#2e5369" align="center" style="padding:15px 18px;background-color:#2e5369;">\s*(?:<!-- Optional:.*?-->\s*)?<img src="cid:agent-mark".*?<\/td><\/tr>/s,"");
+      }
+      return html;
+    }
+    function refreshPreview(){
+      preview.srcdoc=renderEmail(tokenValues(recipients[0]),true);
+    }
+    function showStatus(message,isError){
+      status.textContent=message;
+      status.className="status "+(isError?"error":"success");
+    }
+    function loadImage(inputId,key,fileName){
+      var input=document.getElementById(inputId);
+      input.addEventListener("change",function(){
+        var file=input.files&&input.files[0];
+        if(!file){
+          if(key==="logo") loadDefaultLogo();
+          else{delete images[key];refreshPreview();}
+          return;
+        }
+        var allowed=/\.(png|jpe?g|gif|bmp)$/i.test(file.name);
+        if(!allowed){input.value="";showStatus("Choose a PNG, JPG, GIF, or BMP image for Outlook compatibility.",true);return;}
+        var reader=new FileReader();
+        reader.onload=function(){
+          var image=new Image();
+          image.onload=function(){
+            var canvas=document.createElement("canvas");
+            canvas.width=image.naturalWidth;
+            canvas.height=image.naturalHeight;
+            var context=canvas.getContext("2d");
+            if(!context){showStatus("Your browser could not prepare the selected image.",true);return;}
+            context.drawImage(image,0,0);
+            var mime=key==="hero"?"image/jpeg":"image/png";
+            try{
+              images[key]={data:canvas.toDataURL(mime,key==="hero"?0.9:undefined),name:fileName,mime:mime};
+              showStatus(file.name+" selected.",false);
+              refreshPreview();
+            }catch(error){showStatus("Could not prepare the selected image for Outlook.",true);}
+          };
+          image.onerror=function(){showStatus("The selected file is not a readable image.",true);};
+          image.src=reader.result;
+        };
+        reader.onerror=function(){showStatus("Could not read the selected image.",true);};
+        reader.readAsDataURL(file);
+      });
+    }
+    function decodeImageFile(file){
+      return new Promise(function(resolve,reject){
+        var reader=new FileReader();
+        reader.onerror=function(){reject(new Error("Could not read "+file.name+"."));};
+        reader.onload=function(){
+          var image=new Image();
+          image.onload=function(){resolve(image);};
+          image.onerror=function(){reject(new Error(file.name+" is not a readable image."));};
+          image.src=reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+    function encodeGifLzw(pixels){
+      var clearCode=256,endCode=257,codeSize=9,nextCode=258,dictionary=new Map();
+      var output=[],bitBuffer=0,bitCount=0;
+      // GIF LZW codes are packed least-significant-bit first.
+      function writeCode(code){
+        bitBuffer|=code<<bitCount;
+        bitCount+=codeSize;
+        while(bitCount>=8){output.push(bitBuffer&255);bitBuffer>>>=8;bitCount-=8;}
+      }
+      function resetDictionary(){dictionary.clear();nextCode=258;codeSize=9;}
+      writeCode(clearCode);
+      var prefix=pixels[0];
+      for(var i=1;i<pixels.length;i++){
+        var suffix=pixels[i],key=prefix*256+suffix;
+        if(dictionary.has(key)){prefix=dictionary.get(key);continue;}
+        writeCode(prefix);
+        if(nextCode<4096){
+          dictionary.set(key,nextCode++);
+          if(nextCode>(1<<codeSize)&&codeSize<12) codeSize++;
+        }else{
+          writeCode(clearCode);
+          resetDictionary();
+        }
+        prefix=suffix;
+      }
+      writeCode(prefix);
+      writeCode(endCode);
+      if(bitCount) output.push(bitBuffer&255);
+      return output;
+    }
+    function createSlideshowGif(frames){
+      var width=600,height=400,bytes=[];
+      function byte(value){bytes.push(value&255);}
+      function word(value){byte(value);byte(value>>8);}
+      bytes.push(71,73,70,56,57,97);
+      word(width);word(height);bytes.push(247,0,0);
+      // Use one shared 6x7x6 RGB palette so every animation frame has identical colors.
+      for(var color=0;color<256;color++){
+        if(color<252){
+          byte(Math.round(Math.floor(color/42)*255/5));
+          byte(Math.round(Math.floor((color%42)/6)*255/6));
+          byte(Math.round((color%6)*255/5));
+        }else{byte(0);byte(0);byte(0);}
+      }
+      bytes.push(33,255,11,78,69,84,83,67,65,80,69,50,46,48,3,1,0,0,0);
+      frames.forEach(function(image){
+        var canvas=document.createElement("canvas");
+        canvas.width=width;canvas.height=height;
+        var context=canvas.getContext("2d");
+        context.fillStyle="#84949a";context.fillRect(0,0,width,height);
+        var scale=Math.min(width/image.naturalWidth,height/image.naturalHeight);
+        var drawWidth=image.naturalWidth*scale,drawHeight=image.naturalHeight*scale;
+        context.drawImage(image,(width-drawWidth)/2,(height-drawHeight)/2,drawWidth,drawHeight);
+        var rgba=context.getImageData(0,0,width,height).data,pixels=new Uint8Array(width*height);
+        for(var p=0,j=0;p<pixels.length;p++,j+=4)
+          pixels[p]=Math.round(rgba[j]*5/255)*42+Math.round(rgba[j+1]*6/255)*6+Math.round(rgba[j+2]*5/255);
+        bytes.push(33,249,4,8,150,0,0,0);
+        byte(44);word(0);word(0);word(width);word(height);byte(0);
+        byte(8);
+        var compressed=encodeGifLzw(pixels);
+        for(var offset=0;offset<compressed.length;offset+=255){
+          var length=Math.min(255,compressed.length-offset);
+          byte(length);
+          for(var part=0;part<length;part++) byte(compressed[offset+part]);
+        }
+        byte(0);
+      });
+      byte(59);
+      if(bytes.length>2*1024*1024) throw new Error("The slideshow is over 2 MB. Try fewer or smaller photos.");
+      var binary="",data=new Uint8Array(bytes);
+      for(var start=0;start<data.length;start+=32768)
+        binary+=String.fromCharCode.apply(null,data.subarray(start,Math.min(start+32768,data.length)));
+      return "data:image/gif;base64,"+btoa(binary);
+    }
+    var slideshowRevision=0;
+    function loadSlideshow(){
+      var input=document.getElementById("hero-file");
+      input.addEventListener("change",function(){
+        var files=Array.prototype.slice.call(input.files||[]);
+        var revision=++slideshowRevision;
+        delete images.hero;
+        document.getElementById("slide-count").textContent=files.length?files.length+" photo"+(files.length===1?"":"s")+" selected.":"No slideshow photos selected.";
+        if(!files.length){refreshPreview();return;}
+        if(files.length<2||files.length>5){
+          input.value="";
+          document.getElementById("slide-count").textContent="No slideshow photos selected.";
+          showStatus("Select between 2 and 5 property photos.",true);
+          refreshPreview();
+          return;
+        }
+        if(files.some(function(file){return !/\.(png|jpe?g|gif|bmp)$/i.test(file.name);})){
+          input.value="";
+          document.getElementById("slide-count").textContent="No slideshow photos selected.";
+          showStatus("Use PNG, JPG, GIF, or BMP photos.",true);
+          refreshPreview();
+          return;
+        }
+        Promise.all(files.map(decodeImageFile)).then(function(decoded){
+          if(revision!==slideshowRevision) return;
+          var data=createSlideshowGif(decoded);
+          images.hero={data:data,name:"property-hero.gif",mime:"image/gif",slideCount:decoded.length};
+          document.getElementById("slide-count").textContent=decoded.length+" photos in slideshow.";
+          showStatus("Created a looping slideshow GIF from "+decoded.length+" photos.",false);
+          refreshPreview();
+        }).catch(function(error){
+          if(revision!==slideshowRevision) return;
+          showStatus(error.message,true);
+          refreshPreview();
+        });
+      });
+    }
+    function loadDefaultLogo(){
+      var image=new Image();
+      image.onload=function(){
+        if(document.getElementById("logo-file").files.length) return;
+        var canvas=document.createElement("canvas");
+        canvas.width=image.naturalWidth;
+        canvas.height=image.naturalHeight;
+        var context=canvas.getContext("2d");
+        if(!context){showStatus("Your browser could not prepare the default logo.",true);return;}
+        context.drawImage(image,0,0);
+        try{
+          images.logo={data:canvas.toDataURL("image/png"),name:"landstar-logo.png",mime:"image/png"};
+          showStatus("Default LAND-STAR logo loaded from Logo.svg.",false);
+          refreshPreview();
+        }catch(error){showStatus("Could not prepare Logo.svg for Outlook.",true);}
+      };
+      image.onerror=function(){showStatus("Could not load the default LAND-STAR logo. Choose a logo file or ask IT to verify the hosted site assets.",true);};
+      image.src=window.LANDSTAR_AUTH&&window.LANDSTAR_AUTH.logoUrl?window.LANDSTAR_AUTH.logoUrl:"Logo.svg";
+    }
+    function loadRecipients(){
+      var input=document.getElementById("recipients-file");
+      input.addEventListener("change",function(){
+        var file=input.files&&input.files[0];
+        if(!file){recipients=[];document.getElementById("recipient-count").textContent="No recipient list uploaded.";refreshPreview();return;}
+        var reader=new FileReader();
+        reader.onload=function(){
+          try{
+            var parsed=parseCsvGrid(String(reader.result));
+            recipients=parseCsv(String(reader.result));
+            var detailsCount=parsed.rows.length?applyCampaignData(parsed.headers,parsed.rows[0]):0;
+            document.getElementById("recipient-count").textContent=recipients.length+" recipient"+(recipients.length===1?"":"s")+" ready.";
+            showStatus("Recipient list loaded and validated."+(detailsCount?" Prefilled "+detailsCount+" campaign fields from its first row.":""),false);
+            refreshPreview();
+          }catch(error){
+            recipients=[];
+            document.getElementById("recipient-count").textContent="Recipient list could not be loaded.";
+            showStatus(error.message,true);
+            refreshPreview();
+          }
+        };
+        reader.onerror=function(){showStatus("Could not read the recipient CSV.",true);};
+        reader.readAsText(file);
+      });
+    }
+    function loadCampaignDetails(){
+      var input=document.getElementById("details-file");
+      input.addEventListener("change",function(){
+        var file=input.files&&input.files[0];
+        if(!file) return;
+        var reader=new FileReader();
+        reader.onload=function(){
+          try{
+            var parsed=parseCsvGrid(String(reader.result));
+            var dataRow=parsed.rows.find(function(row){return row.some(function(cell){return cell.trim()!=="";});});
+            if(!dataRow) throw new Error("The details CSV has no data row.");
+            var count=applyCampaignData(parsed.headers,dataRow);
+            showStatus(count?"Prefilled "+count+" campaign fields from "+file.name+".":"No matching campaign field columns were found in that CSV.",!count);
+          }catch(error){showStatus(error.message,true);}
+        };
+        reader.onerror=function(){showStatus("Could not read the property details CSV.",true);};
+        reader.readAsText(file);
+      });
+    }
+    function validate(){
+      var issues=[];
+      form.querySelectorAll("[required]").forEach(function(input){
+        if(input.type==="file"){
+          if(!input.files||!input.files.length) issues.push(input.labels[0].textContent.replace(" *","")+" is required.");
+        }else if(!input.value.trim()) issues.push(input.labels[0].textContent.replace(" *","")+" is required.");
+      });
+      if(!recipients.length) issues.push("Upload a valid recipient CSV.");
+      if(!images.logo) issues.push("Load the default Logo.svg or choose a company logo.");
+      if(!images.hero||images.hero.slideCount<2) issues.push("Select between 2 and 5 property photos for the slideshow.");
+      urlFields.forEach(function(key){
+        var value=(values[key]||"").trim();
+        if(value){
+          try{
+            if(!/^https?:\/\//i.test(value)) throw new Error();
+            var url=new URL(value);
+            if((url.protocol!=="https:"&&url.protocol!=="http:")||!url.hostname) throw new Error();
+          }catch(e){issues.push(document.querySelector('[name="'+key+'"]').labels[0].textContent.replace(" *","")+" must be a valid HTTP or HTTPS URL.");}
+        }
+      });
+      ["AGENT_EMAIL","COMPANY_EMAIL"].forEach(function(key){
+        if(values[key]&&!emailPattern.test(values[key].trim())) issues.push(document.querySelector('[name="'+key+'"]').labels[0].textContent.replace(" *","")+" must be a valid email address.");
+      });
+      return issues;
+    }
+    function campaignConfig(){
+      return window.LANDSTAR_AUTH&&window.LANDSTAR_AUTH.config;
+    }
+    function recipientLimit(){
+      var value=campaignConfig()&&campaignConfig().maxRecipientsPerRun;
+      return Number.isInteger(value)&&value>0?value:0;
+    }
+    function updateSendAvailability(){
+      document.getElementById("send-button").disabled=!authAccount||sendingCampaign||campaignRunLocked;
+      document.getElementById("sign-out-button").hidden=!authAccount;
+      document.getElementById("sign-in-button").hidden=!!authAccount;
+    }
+    function initializeAuth(){
+      var setup=window.LANDSTAR_AUTH;
+      var config=setup&&setup.config;
+      var secureOrigin=window.isSecureContext&&(location.protocol==="https:"||location.hostname==="localhost"||location.hostname==="127.0.0.1");
+      if(!setup||!setup.PublicClientApplication){
+        authStatus.textContent="Microsoft sign-in could not load. The local preview and file download are still available.";
+        updateSendAvailability();
+        return;
+      }
+      if(!config||!config.clientId||!config.tenantId||!recipientLimit()){
+        authStatus.textContent="IT setup required: configure the Entra app ID, tenant ID, and recipient limit in campaign-config.js.";
+        document.getElementById("sign-in-button").disabled=true;
+        updateSendAvailability();
+        return;
+      }
+      if(!secureOrigin){
+        authStatus.textContent="Open the private HTTPS campaign URL to sign in and send.";
+        document.getElementById("sign-in-button").disabled=true;
+        updateSendAvailability();
+        return;
+      }
+      try{
+        authClient=new setup.PublicClientApplication({
+          auth:{
+            clientId:config.clientId,
+            authority:"https://login.microsoftonline.com/"+encodeURIComponent(config.tenantId),
+            redirectUri:config.redirectUri||location.origin+location.pathname
+          }
+        });
+        authClient.initialize().then(function(){
+          return authClient.handleRedirectPromise();
+        }).then(function(result){
+          var accounts=authClient.getAllAccounts();
+          authAccount=result&&result.account?result.account:authClient.getActiveAccount();
+          if(!authAccount&&accounts.length===1) authAccount=accounts[0];
+          if(authAccount) authClient.setActiveAccount(authAccount);
+          document.getElementById("sign-in-button").disabled=!!authAccount;
+          authStatus.textContent=authAccount?"Signed in as "+authAccount.username+". Campaigns send from this account.":"Sign in with the Microsoft 365 mailbox that should send the campaign.";
+          updateSendAvailability();
+        }).catch(function(error){
+          authStatus.textContent="Microsoft sign-in setup failed: "+(error.message||String(error));
+          updateSendAvailability();
+        });
+      }catch(error){
+        authStatus.textContent="Microsoft sign-in setup failed: "+(error.message||String(error));
+        updateSendAvailability();
+      }
+    }
+    function signIn(){
+      if(!authClient) return;
+      document.getElementById("sign-in-button").disabled=true;
+      authClient.loginPopup({scopes:["Mail.Send"]}).then(function(result){
+        authAccount=result.account;
+        authClient.setActiveAccount(authAccount);
+        authStatus.textContent="Signed in as "+authAccount.username+". Campaigns send from this account.";
+        updateSendAvailability();
+      }).catch(function(error){
+        authStatus.textContent="Sign-in failed: "+(error.message||String(error));
+        document.getElementById("sign-in-button").disabled=false;
+      });
+    }
+    function signOut(){
+      if(!authClient||!authAccount) return;
+      authClient.logoutPopup({account:authAccount,mainWindowRedirectUri:location.href}).then(function(){
+        authAccount=null;
+        authStatus.textContent="Signed out.";
+        document.getElementById("sign-in-button").disabled=false;
+        updateSendAvailability();
+      }).catch(function(error){
+        authStatus.textContent="Sign-out failed: "+(error.message||String(error));
+      });
+    }
+    function validateForSend(){
+      var issues=validate();
+      var limit=recipientLimit();
+      if(!limit) issues.push("The maximum recipient limit is missing or invalid in campaign-config.js.");
+      else if(recipients.length>limit) issues.push("This list has "+recipients.length+" recipients; the per-run limit is "+limit+".");
+      if(images.hero){
+        var totalImageBytes=0;
+        ["logo","hero","mark"].forEach(function(key){
+          if(images[key]) totalImageBytes+=Math.floor(images[key].data.split(",")[1].length*3/4);
+        });
+        if(totalImageBytes>2.5*1024*1024) issues.push("The combined inline images exceed 2.5 MB. Reduce their size before sending.");
+      }
+      urlFields.forEach(function(key){
+        var value=(values[key]||"").trim();
+        if(value){
+          try{if(new URL(value).protocol!=="https:") issues.push(key+" must use HTTPS to send a campaign.");}
+          catch(e){ }
+          if(/example\.com/i.test(value)) issues.push(key+" still contains the example.com placeholder.");
+        }
+      });
+      Object.keys(values).forEach(function(key){
+        if(/example\.com|\[[^\]]+\]|\bplaceholder\b|street address, city, state zip/i.test(values[key]||""))
+          issues.push(document.querySelector('[name="'+key+'"]').labels[0].textContent.replace(" *","")+" still contains placeholder text.");
+      });
+      recipients.forEach(function(recipient,index){
+        if(/example\.com/i.test(recipient.RecipientEmail)) issues.push("Recipient row "+(index+2)+" still uses an example.com address.");
+      });
+      return Array.from(new Set(issues));
+    }
+    function graphAttachment(key,contentId,name){
+      var image=images[key];
+      if(!image) return null;
+      return {
+        "@odata.type":"#microsoft.graph.fileAttachment",
+        name:name,
+        contentType:image.mime,
+        contentBytes:image.data.split(",")[1],
+        isInline:true,
+        contentId:contentId
+      };
+    }
+    function graphMessage(recipient){
+      var data=tokenValues(recipient);
+      var attachments=[
+        graphAttachment("logo","landstar-logo","landstar-logo.png"),
+        graphAttachment("hero","property-hero","property-hero.gif"),
+        graphAttachment("mark","agent-mark","agent-mark.png")
+      ].filter(Boolean);
+      return {
+        message:{
+          subject:(values.PropertyAddress||"Property")+" | LAND-STAR Real Estate",
+          body:{contentType:"HTML",content:renderEmail(data,false)},
+          toRecipients:[{emailAddress:{address:recipient.RecipientEmail}}],
+          attachments:attachments
+        },
+        saveToSentItems:true
+      };
+    }
+    function getAccessToken(){
+      var request={scopes:["Mail.Send"],account:authAccount};
+      return authClient.acquireTokenSilent(request).catch(function(error){
+        if(error instanceof window.LANDSTAR_AUTH.InteractionRequiredAuthError)
+          return authClient.acquireTokenPopup(request);
+        throw error;
+      });
+    }
+    function sendCampaign(){
+      if(sendingCampaign||campaignRunLocked||!authClient||!authAccount) return;
+      var issues=validateForSend();
+      if(issues.length){
+        showStatus("Please complete or correct the following before sending:\n• "+issues.join("\n• "),true);
+        return;
+      }
+      var summary="From: "+authAccount.username+"\nProperty: "+values.PropertyAddress+"\nRecipients: "+recipients.length+" individual emails\nSubject: "+values.PropertyAddress+" | LAND-STAR Real Estate";
+      document.getElementById("confirm-summary").textContent=summary;
+      document.getElementById("confirm-review").checked=false;
+      document.getElementById("confirm-permission").checked=false;
+      document.getElementById("confirm-send-button").disabled=true;
+      document.getElementById("send-confirmation").showModal();
+    }
+    async function sendConfirmedCampaign(){
+      if(sendingCampaign||campaignRunLocked||!authClient||!authAccount) return;
+      sendingCampaign=true;
+      stopAfterCurrent=false;
+      updateSendAvailability();
+      document.getElementById("download-button").disabled=true;
+      document.getElementById("clear-button").disabled=true;
+      document.getElementById("stop-send-button").hidden=false;
+      form.querySelectorAll("input,textarea").forEach(function(input){input.disabled=true;});
+      var progress=document.getElementById("send-progress");
+      progress.textContent="Starting send…";
+      var accepted=0;
+      var unknownOutcome=false;
+      try{
+        var token=await getAccessToken();
+        for(var i=0;i<recipients.length;i++){
+          if(stopAfterCurrent) break;
+          var recipient=recipients[i];
+          var response;
+          try{
+            response=await fetch("https://graph.microsoft.com/v1.0/me/sendMail",{
+              method:"POST",
+              headers:{"Authorization":"Bearer "+token.accessToken,"Content-Type":"application/json"},
+              body:JSON.stringify(graphMessage(recipient))
+            });
+          }catch(error){
+            unknownOutcome=true;
+            throw new Error("The send result for "+recipient.RecipientEmail+" is unknown because the connection failed. Check Sent Items before attempting another send. "+(error.message||""));
+          }
+          if(response.status!==202){
+            if(response.status===408||response.status>=500) unknownOutcome=true;
+            var detail=await response.text();
+            throw new Error("Microsoft Graph rejected the message for "+recipient.RecipientEmail+" (HTTP "+response.status+"). "+detail.slice(0,500)+" No automatic retry was made.");
+          }
+          accepted++;
+          progress.textContent="Accepted "+accepted+" of "+recipients.length+" messages by Microsoft Graph.";
+          if(i+1<recipients.length&&!stopAfterCurrent) await new Promise(function(resolve){setTimeout(resolve,750);});
+        }
+        if(stopAfterCurrent){
+          showStatus("Stopped as requested. Microsoft Graph accepted "+accepted+" of "+recipients.length+" messages; the remaining recipients were not sent. Check Sent Items before resuming.",false);
+        }else{
+          showStatus("Microsoft Graph accepted "+accepted+" of "+recipients.length+" messages for processing. This does not confirm delivery. Check the sending mailbox's Sent Items and campaign results.",false);
+        }
+      }catch(error){
+        showStatus(error.message||String(error),true);
+      }finally{
+        if(accepted>0||unknownOutcome) campaignRunLocked=true;
+        sendingCampaign=false;
+        stopAfterCurrent=false;
+        document.getElementById("stop-send-button").hidden=true;
+        document.getElementById("stop-send-button").disabled=false;
+        document.getElementById("stop-send-button").textContent="Stop after current email";
+        document.getElementById("download-button").disabled=false;
+        document.getElementById("clear-button").disabled=false;
+        form.querySelectorAll("input,textarea").forEach(function(input){input.disabled=false;});
+        updateSendAvailability();
+      }
+    }
+    function download(name,blob){
+      var link=document.createElement("a"),url=URL.createObjectURL(blob);
+      link.href=url;link.download=name;document.body.appendChild(link);link.click();link.remove();
+      setTimeout(function(){URL.revokeObjectURL(url);},1000);
+    }
+    function exportCampaign(){
+      var issues=validate();
+      if(issues.length){showStatus("Please complete or correct the following:\n• "+issues.join("\n• "),true);return;}
+      var rows=[columns.map(csvCell).join(",")];
+      recipients.forEach(function(recipient){
+        var data=tokenValues(recipient);
+        rows.push(columns.map(function(key){return csvCell(data[key]);}).join(","));
+      });
+      download("campaign-recipients.csv",new Blob(["\uFEFF"+rows.join("\r\n")],{type:"text/csv;charset=utf-8"}));
+      download("campaign-template.html",new Blob([template+"\r\n"],{type:"text/html;charset=utf-8"}));
+      ["logo","hero","mark"].forEach(function(key){
+        if(!images[key]) return;
+        var binary=atob(images[key].data.split(",")[1]),bytes=new Uint8Array(binary.length);
+        for(var i=0;i<binary.length;i++) bytes[i]=binary.charCodeAt(i);
+        download(images[key].name,new Blob([bytes],{type:images[key].mime}));
+      });
+      showStatus("Campaign files downloaded for the legacy Outlook-draft workflow. Review all recipients and content before using the helper.",false);
+    }
+    document.getElementById("download-button").addEventListener("click",exportCampaign);
+    document.getElementById("sign-in-button").addEventListener("click",signIn);
+    document.getElementById("sign-out-button").addEventListener("click",signOut);
+    document.getElementById("send-button").addEventListener("click",sendCampaign);
+    document.getElementById("stop-send-button").addEventListener("click",function(){
+      stopAfterCurrent=true;
+      this.disabled=true;
+      this.textContent="Stopping after current email…";
+    });
+    document.getElementById("confirm-review").addEventListener("change",function(){
+      document.getElementById("confirm-send-button").disabled=!(this.checked&&document.getElementById("confirm-permission").checked);
+    });
+    document.getElementById("confirm-permission").addEventListener("change",function(){
+      document.getElementById("confirm-send-button").disabled=!(this.checked&&document.getElementById("confirm-review").checked);
+    });
+    document.getElementById("cancel-send-button").addEventListener("click",function(){
+      document.getElementById("send-confirmation").close();
+    });
+    document.getElementById("confirm-send-button").addEventListener("click",function(){
+      document.getElementById("send-confirmation").close();
+      sendConfirmedCampaign();
+    });
+    document.getElementById("default-logo-button").addEventListener("click",function(){
+      document.getElementById("logo-file").value="";
+      loadDefaultLogo();
+    });
+    document.getElementById("clear-button").addEventListener("click",function(){
+      var prompt=campaignRunLocked
+        ?"One or more messages may already have been accepted. Check Sent Items before clearing and starting another send. Clear the campaign now?"
+        :"Clear all campaign details, uploaded images, and the recipient list?";
+      if(!window.confirm(prompt)) return;
+      slideshowRevision++;
+      form.reset();values={};images={};recipients=[];
+      groups.forEach(function(group){group.fields.forEach(function(spec){var input=document.getElementById("field-"+spec[0]);input.value=defaults[spec[0]]||"";values[spec[0]]=input.value;});});
+      document.getElementById("recipient-count").textContent="No recipient list uploaded.";
+      document.getElementById("slide-count").textContent="No slideshow photos selected.";
+      document.getElementById("send-progress").textContent="";
+      campaignRunLocked=false;
+      status.textContent="";status.className="status";
+      refreshPreview();
+      loadDefaultLogo();
+      updateSendAvailability();
+    });
+    createFields();
+    loadImage("logo-file","logo","landstar-logo.png");
+    loadSlideshow();
+    loadImage("mark-file","mark","agent-mark.png");
+    if(location.protocol==="file:"){
+      loadDefaultLogo();
+      authStatus.textContent="Open the private HTTPS hosted page to sign in and send. Local preview and downloads are available here.";
+    }
+    window.addEventListener("landstar-auth-ready",function(){
+      initializeAuth();
+      loadDefaultLogo();
+    },{once:true});
+    loadCampaignDetails();
+    loadRecipients();
+    refreshPreview();
+  }());
+  </script>
+</body>
+</html>
