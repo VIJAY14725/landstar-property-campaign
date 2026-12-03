@@ -56,7 +56,7 @@
             <div class="upload-box">
               <label for="recipients-file">Recipient CSV <span class="required">*</span></label>
               <input id="recipients-file" type="file" accept=".csv,text/csv" required>
-              <span class="hint">Save your Excel workbook as CSV UTF-8 first. Include <code>RecipientEmail</code> and <code>RecipientFirstName</code>, plus a documented source and accurate reason. Provide <code>RECIPIENT_SOURCE</code> and <code>COMPLIANCE_REASON_TEXT</code> explicitly, or use a populated, verified <code>Property Viewed</code> CRM field: it is recorded as the source, used as the evidence reference, and supplies a recipient-specific reason. Add <code>RECIPIENT_SOURCE_REFERENCE</code> with a CRM record ID or inquiry URL when available. The source and reason must reflect verified records; the broad default text is never accepted.</span>
+              <span class="hint">Save your Excel workbook as CSV UTF-8 first. Include <code>RecipientEmail</code>, plus a documented source and accurate reason. Recipient names are not required or used. Provide <code>RECIPIENT_SOURCE</code> and <code>COMPLIANCE_REASON_TEXT</code> explicitly, or use a populated, verified <code>Property Viewed</code> CRM field: it is recorded as the source, used as the evidence reference, and supplies a recipient-specific reason. Add <code>RECIPIENT_SOURCE_REFERENCE</code> with a CRM record ID or inquiry URL when available. The source and reason must reflect verified records; the broad default text is never accepted.</span>
               <span class="hint">Maximum 1,000 unique recipients per run. Rows without an email are skipped and duplicate email addresses are deduplicated; the import summary reports both.</span>
               <span class="hint" id="recipient-count">No recipient list uploaded.</span>
             </div>
@@ -149,7 +149,6 @@
           <a href="{{PROPERTY_URL}}" style="text-decoration:none;"><img src="cid:property-hero" width="564" alt="Property slideshow for {{PropertyAddress}}" border="0" style="display:block;width:100%;max-width:564px;height:auto;border:0;outline:none;text-decoration:none;color:#ffffff;font-family:Arial,Helvetica,sans-serif;font-size:15px;"></a>
         </td></tr>
         <tr><td bgcolor="#84949a" align="center" style="padding:12px 20px 2px;background-color:#84949a;color:#ffffff;font-family:Arial,Helvetica,sans-serif;">
-          <div style="padding-bottom:14px;font-size:15px;line-height:22px;">Hello {{RecipientFirstName}},</div>
           <div style="font-size:22px;line-height:29px;font-weight:normal;">{{PropertyAddress}}</div>
           <div style="padding-top:9px;font-size:19px;line-height:27px;">{{ACREAGE}} Acres&nbsp; | &nbsp;{{PRICE}}</div>
         </td></tr>
@@ -198,7 +197,7 @@
   (function () {
     "use strict";
     var columns = [
-      "RecipientEmail","RecipientFirstName","Preheader","PropertyAddress","ACREAGE","PRICE",
+      "RecipientEmail","Preheader","PropertyAddress","ACREAGE","PRICE",
       "HIGHLIGHT_1","PROPERTY_URL","ALL_PROPERTIES_URL","DIRECTORY_URL","NEWSLETTER_URL",
       "VIEW_IN_BROWSER_URL","AGENT_NAME","AGENT_EMAIL","AGENT_PHONE_TEL","AGENT_PHONE_DISPLAY",
       "COMPANY_WEBSITE_URL",
@@ -240,7 +239,7 @@
     var values = {};
     var images = {};
     var recipients = [];
-    var recipientImportSummary = {missingEmailRows:0,duplicateEmails:0,missingNames:0};
+    var recipientImportSummary = {missingEmailRows:0,duplicateEmails:0};
     var form = document.getElementById("campaign-form");
     var status = document.getElementById("status");
     var authStatus = document.getElementById("auth-status");
@@ -412,22 +411,22 @@
       var parsed=parseCsvGrid(text);
       var headers=parsed.headers,rows=parsed.rows;
       var canonicalHeaders=headers.map(function(header){
+        var normalized=header.toLowerCase().replace(/[^a-z0-9]/g,"");
+        if(normalized==="recipientfirstname"||normalized==="leadname"||normalized==="firstname") return "";
         if(header.toLowerCase()==="pre-header") return "Preheader";
         return header;
       });
       var emailIndex=canonicalHeaders.findIndex(function(h){return h.toLowerCase()==="recipientemail";});
-      var nameIndex=canonicalHeaders.findIndex(function(h){return h.toLowerCase()==="recipientfirstname";});
       var sourceIndex=canonicalHeaders.findIndex(function(h){return h.toLowerCase().replace(/[^a-z0-9]/g,"")==="recipientsource";});
       var sourceReferenceIndex=canonicalHeaders.findIndex(function(h){return h.toLowerCase().replace(/[^a-z0-9]/g,"")==="recipientsourcereference";});
       var reasonIndex=canonicalHeaders.findIndex(function(h){return h.toLowerCase().replace(/[^a-z0-9]/g,"")==="compliancereasontext";});
       var propertyViewedIndex=canonicalHeaders.findIndex(function(h){return h.toLowerCase().replace(/[^a-z0-9]/g,"")==="propertyviewed";});
-      if(emailIndex<0||nameIndex<0) throw new Error("CSV must include mandatory headers RecipientEmail and RecipientFirstName.");
+      if(emailIndex<0) throw new Error("CSV must include the mandatory RecipientEmail header.");
       var seenEmails=new Set(),result=[];
-      var summary={missingEmailRows:0,duplicateEmails:0,missingNames:0,missingSourceOrReasonRows:0};
+      var summary={missingEmailRows:0,duplicateEmails:0,missingSourceOrReasonRows:0};
       rows.forEach(function(r,index){
         if(!r.some(function(c){return cleanCsvCell(c)!=="";})) return;
         var email=String(r[emailIndex]||"").replace(/_x000D_/gi,"").replace(/\s/g,"").trim();
-        var name=cleanCsvCell(r[nameIndex]);
         var propertyViewed=propertyViewedIndex>=0?cleanCsvCell(r[propertyViewedIndex]):"";
         var source=sourceIndex>=0?cleanCsvCell(r[sourceIndex]):"";
         var sourceReference=sourceReferenceIndex>=0?cleanCsvCell(r[sourceReferenceIndex]):"";
@@ -448,15 +447,14 @@
         var normalizedEmail=email.toLowerCase();
         if(seenEmails.has(normalizedEmail)){summary.duplicateEmails++;return;}
         seenEmails.add(normalizedEmail);
-        if(!name){name="there";summary.missingNames++;}
-        var recipient={RecipientEmail:email,RecipientFirstName:name};
+        var recipient={RecipientEmail:email};
         canonicalHeaders.forEach(function(header,columnIndex){
+          if(!header) return;
           recipient[header]=header.toUpperCase()==="HIGHLIGHT_1"
             ?cleanHighlightCell(r[columnIndex])
             :cleanCsvCell(r[columnIndex]);
         });
         recipient.RecipientEmail=email;
-        recipient.RecipientFirstName=name;
         recipient.RECIPIENT_SOURCE=source;
         recipient.RECIPIENT_SOURCE_REFERENCE=sourceReference;
         recipient.COMPLIANCE_REASON_TEXT=reason;
@@ -489,8 +487,6 @@
         var aliases={
           emailid:"RecipientEmail",
           email:"RecipientEmail",
-          leadname:"RecipientFirstName",
-          firstname:"RecipientFirstName",
           propertyaddress:"PropertyAddress",
           preheader:"Preheader",
           source:"RECIPIENT_SOURCE",
@@ -517,9 +513,8 @@
     function tokenValues(recipient) {
       var result={};
       columns.forEach(function(key){result[key]=values[key]||"";});
-      result.IABS_PAGE_URL=defaultCampaignOrigin+"/iabs-information.jpg";
+      result.IABS_PAGE_URL=defaultCampaignOrigin+"/iabs.html";
       result.RecipientEmail=recipient?recipient.RecipientEmail:"";
-      result.RecipientFirstName=recipient?recipient.RecipientFirstName:"First name";
       if(recipient){
         result.RECIPIENT_SOURCE=recipient.RECIPIENT_SOURCE||"";
         result.RECIPIENT_SOURCE_REFERENCE=recipient.RECIPIENT_SOURCE_REFERENCE||"";
@@ -848,7 +843,6 @@
             var notices=[];
             if(recipientImportSummary.missingEmailRows) notices.push("skipped "+recipientImportSummary.missingEmailRows+" row(s) without an email address");
             if(recipientImportSummary.duplicateEmails) notices.push("removed "+recipientImportSummary.duplicateEmails+" duplicate email row(s)");
-            if(recipientImportSummary.missingNames) notices.push("used a generic greeting for "+recipientImportSummary.missingNames+" lead(s) without a name");
             if(recipientImportSummary.missingSourceOrReasonRows) notices.push("excluded "+recipientImportSummary.missingSourceOrReasonRows+" recipient row(s) missing a documented source and/or accurate reason; they will not be sent");
             showStatus("Recipient list loaded: "+recipients.length+" unique address(es)."+(notices.length?" "+notices.join("; ")+".":""),false);
             refreshPreview();
@@ -1158,7 +1152,6 @@
           recipients=(campaign.recipients||[]).map(function(record){
             return {
               RecipientEmail:record.emailAddress,
-              RecipientFirstName:"there",
               RECIPIENT_SOURCE:record.recipientSource||"",
               RECIPIENT_SOURCE_REFERENCE:record.sourceReference||"",
               COMPLIANCE_REASON_TEXT:record.complianceReasonText||""

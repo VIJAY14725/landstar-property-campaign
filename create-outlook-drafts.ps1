@@ -55,7 +55,6 @@ foreach ($row in $rows) {
     $normalizedEmail = $email.ToLowerInvariant()
     if ($seenEmails.ContainsKey($normalizedEmail)) { throw "Row $($rowNumber): duplicate RecipientEmail: $email" }
     $seenEmails[$normalizedEmail] = $true
-    if ([string]::IsNullOrWhiteSpace([string]$row.RecipientFirstName)) { throw "Row $($rowNumber): RecipientFirstName is required." }
     if ([string]::IsNullOrWhiteSpace([string]$row.RECIPIENT_SOURCE)) { throw "Row $($rowNumber): RECIPIENT_SOURCE is required; enter the documented source for this recipient." }
     $complianceReason = [string]$row.COMPLIANCE_REASON_TEXT
     if ([string]::IsNullOrWhiteSpace($complianceReason)) { throw "Row $($rowNumber): COMPLIANCE_REASON_TEXT is required; enter the actual verified source or reason for this recipient." }
