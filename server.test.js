@@ -9,9 +9,33 @@ import { checkRecipientSuppression, verifyCampaignDestinations } from "./campaig
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 
-test("unsubscribe submission updates the shared suppression list and reads fail closed", async function (t) {
+test("server validates approved senders, proxies sends, and handles suppression", async function (t) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "landstar-campaign-"));
-  const child = spawn(process.execPath, [path.join(root, "server.cjs")], {
+  const graphFetchStub = path.join(dataDir, "graph-fetch-stub.cjs");
+  fs.writeFileSync(graphFetchStub, `
+const users = {
+  "approved-assistant3": { mail: "assistant3@land-star.us", userPrincipalName: "assistant3@land-star.us" },
+  "approved-shabeer": { mail: "shabeer@land-star.us", userPrincipalName: "shabeer@land-star.us" },
+  "approved-assistant4": { mail: "assistant4@land-star.us", userPrincipalName: "assistant4@land-star.us" },
+  "unapproved-sender": { mail: "other@land-star.us", userPrincipalName: "other@land-star.us" },
+  "unapproved-mail": { mail: "other@land-star.us", userPrincipalName: "assistant3@land-star.us" }
+};
+global.fetch = async function (url, options) {
+  if (String(url).startsWith("https://graph.microsoft.com/v1.0/me?")) {
+    const token = String(options.headers.Authorization || "").replace(/^Bearer /i, "");
+    const user = users[token];
+    return new Response(user ? JSON.stringify(user) : "Unauthorized", {
+      status: user ? 200 : 401,
+      headers: { "Content-Type": "application/json" }
+    });
+  }
+  if (String(url) === "https://graph.microsoft.com/v1.0/me/sendMail") {
+    return new Response(null, { status: 202 });
+  }
+  throw new Error("Unexpected Graph request: " + url);
+};
+`);
+  const child = spawn(process.execPath, ["--require", graphFetchStub, path.join(root, "server.cjs")], {
     cwd: root,
     env: Object.assign({}, process.env, { PORT: "0", CAMPAIGN_DATA_DIR: dataDir }),
     stdio: ["ignore", "pipe", "pipe"]
@@ -60,6 +84,70 @@ test("unsubscribe submission updates the shared suppression list and reads fail 
     }
   }
 
+  const authUrl = baseUrl + "/api/authorize-sender";
+  const authWithoutToken = await request(authUrl, { method: "POST" });
+  assert.equal(authWithoutToken.status, 401);
+  const unapprovedAuth = await request(authUrl, {
+    method: "POST",
+    headers: { Authorization: "Bearer unapproved-sender" }
+  });
+  assert.equal(unapprovedAuth.status, 403);
+  const mismatchedMailAuth = await request(authUrl, {
+    method: "POST",
+    headers: { Authorization: "Bearer unapproved-mail" }
+  });
+  assert.equal(mismatchedMailAuth.status, 403);
+  const approvedAuth = await request(authUrl, {
+    method: "POST",
+    headers: { Authorization: "Bearer approved-assistant4" }
+  });
+  assert.equal(approvedAuth.status, 200);
+  assert.deepEqual(await approvedAuth.json(), {
+    userPrincipalName: "assistant4@land-star.us",
+    email: "assistant4@land-star.us"
+  });
+  const approvedShabeer = await request(authUrl, {
+    method: "POST",
+    headers: { Authorization: "Bearer approved-shabeer" }
+  });
+  assert.equal(approvedShabeer.status, 200);
+
+  const sendBody = {
+    message: {
+      subject: "Controlled test",
+      body: { contentType: "HTML", content: "<p>Test</p>" },
+      toRecipients: [{ emailAddress: { address: "graph-send@example.test" } }],
+      attachments: []
+    },
+    saveToSentItems: true
+  };
+  const unapprovedSend = await request(baseUrl + "/api/send-mail", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: "Bearer unapproved-sender" },
+    body: JSON.stringify(sendBody)
+  });
+  assert.equal(unapprovedSend.status, 403);
+  const approvedSend = await request(baseUrl + "/api/send-mail", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: "Bearer approved-assistant3" },
+    body: JSON.stringify(sendBody)
+  });
+  assert.equal(approvedSend.status, 202);
+  assert.equal(approvedSend.headers.get("x-landstar-verified-sender"), "assistant3@land-star.us");
+
+  const addSuppression = await request(baseUrl + "/api/suppression", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email: "graph-send@example.test" })
+  });
+  assert.equal(addSuppression.status, 200);
+  const suppressedSend = await request(baseUrl + "/api/send-mail", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: "Bearer approved-assistant3" },
+    body: JSON.stringify(sendBody)
+  });
+  assert.equal(suppressedSend.status, 409);
+
   const email = "lead+unsubscribe@example.test";
   assert.equal(await verifyCampaignDestinations(
     baseUrl + "/unsubscribe",
@@ -92,9 +180,9 @@ test("unsubscribe submission updates the shared suppression list and reads fail 
   });
   await repeatedUnsubscribe.text();
   const stored = JSON.parse(fs.readFileSync(path.join(dataDir, "suppression.json"), "utf8"));
-  assert.equal(stored.length, 1);
-  assert.equal(stored[0].email, email);
-  assert.ok(Date.parse(stored[0].timestamp) <= Date.now());
+  assert.equal(stored.length, 2);
+  assert.ok(stored.some(item => item.email === email));
+  assert.ok(stored.every(item => Date.parse(item.timestamp) <= Date.now()));
 
   const preferencesPage = await request(baseUrl + "/preferences.html?email=" + encodeURIComponent(email));
   assert.equal(preferencesPage.status, 200);
@@ -107,7 +195,7 @@ test("unsubscribe submission updates the shared suppression list and reads fail 
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ email: preferenceEmail, marketing: false, propertyUpdates: true })
   });
-  assert.equal(savePreference.status, 200);
+  assert.equal(savePreference.status, 200, await savePreference.clone().text());
   const savedPreference = (await savePreference.json()).preferences;
   assert.equal(savedPreference.marketing, false);
   assert.equal(savedPreference.propertyUpdates, true);

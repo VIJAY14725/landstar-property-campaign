@@ -128,7 +128,7 @@ export async function sendGraphMessage(options) {
 
     var response;
     try {
-      response = await fetchImpl("https://graph.microsoft.com/v1.0/me/sendMail", {
+      response = await fetchImpl("/api/send-mail", {
         method: "POST",
         headers: {
           "Authorization": "Bearer " + token.accessToken,
@@ -152,7 +152,11 @@ export async function sendGraphMessage(options) {
       record.sendingStatus = "Accepted by Graph";
       record.errorMessage = "";
       options.persist();
-      return { token: token, response: response };
+      return {
+        token: token,
+        response: response,
+        senderEmail: response.headers && response.headers.get("X-LANDSTAR-Verified-Sender")
+      };
     }
     options.persist();
     var retryAfterHeader = response.status === 429 && response.headers
@@ -191,13 +195,13 @@ export async function sendGraphMessage(options) {
     options.persist();
     if (uncertain) {
       throw errorWithOutcome(
-        "Microsoft Graph returned HTTP " + response.status + " for " + options.recipientEmail + ". The outcome cannot be confirmed; check Sent Items before retrying.",
+        "The campaign send endpoint returned HTTP " + response.status + " for " + options.recipientEmail + ". The outcome cannot be confirmed; check Sent Items before retrying.",
         true,
         response.status
       );
     }
     throw errorWithOutcome(
-      "Microsoft Graph rejected the message for " + options.recipientEmail + " (HTTP " + response.status + "). " + detail,
+      "The campaign send endpoint rejected the message for " + options.recipientEmail + " (HTTP " + response.status + "). " + detail,
       false,
       response.status
     );

@@ -15,7 +15,9 @@ function makeResponse(status, options) {
     status: status,
     headers: {
       get: function (name) {
-        return name.toLowerCase() === "retry-after" ? options.retryAfter || null : null;
+        if (name.toLowerCase() === "retry-after") return options.retryAfter || null;
+        if (name.toLowerCase() === "x-landstar-verified-sender") return options.senderEmail || null;
+        return null;
       }
     },
     text: async function () { return options.body || ""; }
@@ -176,6 +178,16 @@ test("only HTTP 202 is accepted by Graph", async function () {
   assert.equal(result.response.status, 202);
   assert.equal(record.sendingStatus, "Accepted by Graph");
   assert.equal(record.attemptCount, 1);
+});
+
+test("accepted messages use the server send endpoint and return the verified sender", async function () {
+  var requestedUrl;
+  var result = await sendGraphMessage(sendOptions(makeRecord(), async function (url) {
+    requestedUrl = url;
+    return makeResponse(202, { senderEmail: "assistant3@land-star.us" });
+  }));
+  assert.equal(requestedUrl, "/api/send-mail");
+  assert.equal(result.senderEmail, "assistant3@land-star.us");
 });
 
 for (const status of [200, 201, 204, 400, 403, 404]) {

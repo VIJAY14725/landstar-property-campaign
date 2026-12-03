@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="light">
   <title>LAND-STAR Campaign Builder</title>
   <style>:root{color:#1d2b34;font-synthesis:none;background:#f3f6f7;font-family:Inter,Segoe UI,Arial,sans-serif}*{box-sizing:border-box}body{margin:0}header{color:#fff;background:#173d50;padding:22px max(24px,50vw - 590px)}header strong{letter-spacing:.02em;font-size:20px}header p{color:#d9e6ea;margin:8px 0 0;font-size:14px}main{max-width:1180px;margin:26px auto;padding:0 20px 50px}.intro{margin-bottom:20px}.intro h1{margin:0 0 8px;font-size:27px}.intro p{color:#52636d;margin:0;line-height:1.55}.layout{grid-template-columns:minmax(0,1.1fr) minmax(340px,.9fr);align-items:start;gap:22px;display:grid}.panel{background:#fff;border:1px solid #dce4e7;border-radius:12px;box-shadow:0 4px 16px #163a4b0d}.form-panel{padding:22px}.preview-panel{position:sticky;top:16px;overflow:hidden}.preview-head{border-bottom:1px solid #e1e8eb;padding:18px 20px}.preview-head h2{margin:0;font-size:18px}.preview-head p{color:#61717a;margin:5px 0 0;font-size:13px}iframe{background:#f1f2f2;border:0;width:100%;height:760px}fieldset{border:0;margin:0 0 22px;padding:0}legend{color:#244b5c;border-bottom:1px solid #e5ebed;width:100%;margin-bottom:12px;padding:0 0 10px;font-size:16px;font-weight:700}.fields{grid-template-columns:1fr 1fr;gap:14px;display:grid}.field{min-width:0}.field.wide{grid-column:1/-1}label{margin-bottom:6px;font-size:13px;font-weight:650;display:block}label .required{color:#ae3e31}input,textarea{color:#1d2b34;width:100%;font:inherit;background:#fff;border:1px solid #cbd6da;border-radius:7px;padding:10px 11px;font-size:14px}input:focus,textarea:focus{border-color:#39728a;outline:3px solid #cde2eb}textarea{resize:vertical;min-height:74px}input[type=file]{padding:9px;font-size:13px}.hint{color:#65757d;margin-top:5px;font-size:12px;line-height:1.4;display:block}.upload-box{background:#f8fbfc;border:1px dashed #9bb2bc;border-radius:8px;padding:14px}.upload-box+.upload-box{margin-top:12px}.actions{flex-wrap:wrap;gap:10px;margin-top:4px;display:flex}.auth-controls{align-items:center;gap:10px;margin-top:14px;display:flex}.auth-status{color:#d9e6ea;font-size:13px}button{color:#fff;font:inherit;cursor:pointer;background:#24566d;border:0;border-radius:7px;padding:12px 16px;font-size:14px;font-weight:700}button:hover{background:#174357}button.secondary{color:#23495a;background:#e8eff2}button.secondary:hover{background:#d9e6eb}button:disabled{opacity:.5;cursor:not-allowed}.status{white-space:pre-line;border-radius:7px;margin-top:13px;padding:11px 12px;font-size:13px;line-height:1.5}.status:empty{display:none}.status.error{color:#8d2b20;background:#fff0ee}.status.success{color:#24603b;background:#eaf6ef}.instructions{color:#334c58;background:#f1f6f8;border-radius:8px;margin-top:18px;padding:16px;font-size:13px;line-height:1.55}.instructions h3{margin:0 0 7px;font-size:14px}.instructions ol{margin:7px 0 0;padding-left:20px}.privacy{color:#65757d;margin-top:15px;font-size:12px}dialog{color:#1d2b34;border:1px solid #cbd6da;border-radius:12px;width:min(560px,100% - 28px);padding:22px;box-shadow:0 12px 50px #102d3a55}dialog::backdrop{background:#102d3a88}dialog h2{margin:0 0 12px;font-size:20px}dialog p{line-height:1.5}.confirmation-check{align-items:flex-start;gap:9px;margin:14px 0;font-size:14px;line-height:1.45;display:flex}.confirmation-check input{width:auto;margin-top:3px}.dialog-actions{justify-content:flex-end;gap:10px;margin-top:20px;display:flex}.send-progress{color:#52636d;margin-top:12px;font-size:13px}@media (width<=850px){.layout{grid-template-columns:1fr}.preview-panel{position:static}.preview-panel iframe{height:680px}}@media (width<=540px){main{margin-top:18px;padding:0 12px 30px}.form-panel{padding:16px}.fields{grid-template-columns:1fr}.field.wide{grid-column:auto}.preview-panel iframe{height:600px}header{padding:18px 16px}}</style>
-  <script type="module" crossorigin src="./assets/campaign-builder-BbSHpR_2.js"></script>
+  <script type="module" crossorigin src="./assets/campaign-builder-t4mp-yRb.js"></script>
 </head>
 <body>
   <header>
@@ -56,7 +56,7 @@
             <div class="upload-box">
               <label for="recipients-file">Recipient CSV <span class="required">*</span></label>
               <input id="recipients-file" type="file" accept=".csv,text/csv" required>
-              <span class="hint">Save your Excel workbook as CSV UTF-8 first. The CSV must include <code>RecipientEmail</code>, <code>RecipientFirstName</code>, and <code>COMPLIANCE_REASON_TEXT</code>. The reason must state the verified actual source or relationship for that recipient; the broad default text is never accepted. Database headers <code>Email ID</code>, <code>Lead Name</code>, and <code>Compliance Reason</code> are also accepted. Enter campaign property details above.</span>
+              <span class="hint">Save your Excel workbook as CSV UTF-8 first. Include <code>RecipientEmail</code>, <code>RecipientFirstName</code>, <code>RECIPIENT_SOURCE</code> (for example, Crexi Inquiry, Website Inquiry, or Existing CRM Contact), and <code>COMPLIANCE_REASON_TEXT</code>. Add <code>RECIPIENT_SOURCE_REFERENCE</code> with the CRM record ID, inquiry URL, or other evidence reference when available. The source and reason must reflect verified records; the broad default text is never accepted. Equivalent database headers include <code>Email ID</code>, <code>Lead Name</code>, <code>Recipient Source</code>, and <code>Compliance Reason</code>.</span>
               <span class="hint">Maximum 1,000 unique recipients per run. Rows without an email are skipped and duplicate email addresses are deduplicated; the import summary reports both.</span>
               <span class="hint" id="recipient-count">No recipient list uploaded.</span>
             </div>
@@ -78,7 +78,7 @@
               <li>Use <strong>Download campaign files</strong> if you still need the legacy Outlook-draft workflow.</li>
             </ol>
           </div>
-          <p class="privacy">Uploads stay in this browser until you send. On confirmation, each personalized message and its inline images are sent directly to Microsoft Graph using your signed-in account. The app does not store recipient lists on a server. Microsoft 365 may throttle or reject sends; a 202 response means accepted for processing, not confirmed delivery.</p>
+          <p class="privacy">Recipient CSVs and images stay in this browser tab while you prepare the campaign and are not persistently stored on the Campaign Builder server. Campaign history is saved in this browser profile's localStorage: property and contact fields, sender mailbox, recipient email addresses, source/reason and evidence reference, and send status, attempt, timestamp, and error details. Recipient names and the full email HTML template are not retained. History keeps the latest 100 campaigns until you clear it; anyone with access to this browser profile may be able to view it, and browser data clearing may remove it sooner. Use <strong>View campaign history &gt; Clear saved history</strong> to delete it. On confirmation, each individual message and its inline images pass through the Campaign Builder server for sender authorization and are relayed to Microsoft Graph. Microsoft 365 may throttle or reject sends; a 202 response means accepted for processing, not confirmed delivery.</p>
         </form>
       </section>
       <section class="panel preview-panel" aria-label="Email preview">
@@ -94,7 +94,7 @@
     <h2 id="confirm-title">Confirm campaign send</h2>
     <p id="confirm-summary"></p>
     <label class="confirmation-check"><input id="confirm-review" type="checkbox"> I reviewed the email, property details, images, links, sender account, and recipient count.</label>
-    <label class="confirmation-check"><input id="confirm-reasons" type="checkbox"> I verified the actual source or reason for every recipient group, and the compliance reason is accurate for each recipient.</label>
+    <label class="confirmation-check"><input id="confirm-reasons" type="checkbox"> I checked each recipient source and reason against documented records, and verified the evidence/reference where available.</label>
     <label class="confirmation-check"><input id="confirm-permission" type="checkbox"> I confirm recipients are authorized, and I verified both preference links and the unsubscribe-to-suppression workflow with a controlled address.</label>
     <p><strong>Sending cannot be undone.</strong> The app sends one personalized email per recipient and stops on the first error; it never automatically retries an uncertain send.</p>
     <div class="dialog-actions">
@@ -104,8 +104,10 @@
   </dialog>
   <dialog id="campaign-history-dialog" aria-labelledby="history-title">
     <h2 id="history-title">Campaign history</h2>
+    <p>History is stored in this browser profile and retains up to the latest 100 campaigns. It includes recipient email addresses and source/evidence references needed for send reconciliation, but not recipient names or the email HTML template. Clear it when no longer needed.</p>
     <div id="campaign-history" style="max-height:420px;overflow:auto"></div>
     <div class="dialog-actions">
+      <button type="button" class="secondary" id="clear-campaign-history-button">Clear saved history</button>
       <button type="button" class="secondary" id="close-history-button">Close</button>
     </div>
   </dialog>
@@ -202,7 +204,8 @@
       "HIGHLIGHT_1","PROPERTY_URL","ALL_PROPERTIES_URL","DIRECTORY_URL","NEWSLETTER_URL",
       "VIEW_IN_BROWSER_URL","AGENT_NAME","AGENT_EMAIL","AGENT_PHONE_TEL","AGENT_PHONE_DISPLAY",
       "COMPANY_WEBSITE_URL",
-      "COMPANY_WEBSITE_DISPLAY","LEGAL_COMPANY_NAME","COMPANY_MAILING_ADDRESS","COMPLIANCE_REASON_TEXT",
+      "COMPANY_WEBSITE_DISPLAY","LEGAL_COMPANY_NAME","COMPANY_MAILING_ADDRESS","RECIPIENT_SOURCE",
+      "RECIPIENT_SOURCE_REFERENCE","COMPLIANCE_REASON_TEXT",
       "PREFERENCES_URL","UNSUBSCRIBE_URL","YEAR"
     ];
     var groups = [
@@ -245,6 +248,8 @@
     var urlFields = ["PROPERTY_URL","ALL_PROPERTIES_URL","DIRECTORY_URL","NEWSLETTER_URL","VIEW_IN_BROWSER_URL","COMPANY_WEBSITE_URL","PREFERENCES_URL","UNSUBSCRIBE_URL"];
     var authClient = null;
     var authAccount = null;
+    var senderAuthorizationVerified = false;
+    var senderAuthorizationRunning = false;
     var sendingCampaign = false;
     var campaignPreflightRunning = false;
     var stopAfterCurrent = false;
@@ -255,12 +260,40 @@
     function loadCampaignHistory(){
       try{
         var stored=JSON.parse(localStorage.getItem("landstarCampaignHistory")||"[]");
-        return Array.isArray(stored)?stored:[];
-      }catch(error){return [];}
+        if(!Array.isArray(stored)){
+          showStatus("Saved campaign history has an invalid format and was not loaded.",true);
+          return [];
+        }
+        var history=stored.slice(-100).map(function(item){
+          var campaign=JSON.parse(JSON.stringify(item));
+          delete campaign.emailTemplate;
+          delete campaign.emailSubject;
+          delete campaign.imageReferences;
+          delete campaign.recipientListReference;
+          if(campaign.property){
+            delete campaign.property.COMPLIANCE_REASON_TEXT;
+          }
+          campaign.recipients=(Array.isArray(campaign.recipients)?campaign.recipients:[]).map(function(record){
+            delete record.firstName;
+            delete record.propertyId;
+            return record;
+          });
+          return campaign;
+        });
+        if(JSON.stringify(history)!==JSON.stringify(stored)){
+          try{localStorage.setItem("landstarCampaignHistory",JSON.stringify(history));}
+          catch(error){showStatus("Saved campaign history could not be minimized in this browser: "+(error.message||String(error)),true);}
+        }
+        return history;
+      }catch(error){
+        showStatus("Campaign history could not be read from this browser: "+(error.message||String(error)),true);
+        return [];
+      }
     }
     function saveCampaignHistory(){
       try{
-        localStorage.setItem("landstarCampaignHistory",JSON.stringify(campaignHistory.slice(-100)));
+        campaignHistory=campaignHistory.slice(-100);
+        localStorage.setItem("landstarCampaignHistory",JSON.stringify(campaignHistory));
         return true;
       }catch(error){
         showStatus("Campaign history could not be persisted in this browser: "+(error.message||String(error)),true);
@@ -272,8 +305,9 @@
         recipientId:crypto.randomUUID?crypto.randomUUID():String(Date.now())+"-"+index,
         campaignId:campaignId,
         emailAddress:recipient.RecipientEmail,
-        firstName:recipient.RecipientFirstName,
-        propertyId:values.PropertyAddress||"",
+        recipientSource:recipient.RECIPIENT_SOURCE,
+        sourceReference:recipient.RECIPIENT_SOURCE_REFERENCE||"",
+        complianceReasonText:recipient.COMPLIANCE_REASON_TEXT,
         sendingStatus:"Pending",
         attemptCount:0,
         lastAttemptTimestamp:null,
@@ -289,12 +323,7 @@
           campaignId:campaignIdOverride||(crypto.randomUUID?crypto.randomUUID():String(Date.now())),
           campaignName:(values.PropertyAddress||"Property")+" campaign",
           property:JSON.parse(JSON.stringify(values)),
-          emailSubject:(values.PropertyAddress||"Property")+" | LAND-STAR Real Estate",
-          emailTemplate:template,
-          imageReferences:Object.keys(images).reduce(function(result,key){result[key]=images[key].name||key;return result;},{}),
-          recipientListReference:document.getElementById("recipients-file").files[0]?document.getElementById("recipients-file").files[0].name:"recipient-list.csv",
           createdAt:now,
-          owner:authAccount?authAccount.username:"",
           sendingMailbox:authAccount?authAccount.username:"",
           status:"Draft",
           completionTimestamp:null,
@@ -361,8 +390,10 @@
       });
       var emailIndex=canonicalHeaders.findIndex(function(h){return h.toLowerCase()==="recipientemail";});
       var nameIndex=canonicalHeaders.findIndex(function(h){return h.toLowerCase()==="recipientfirstname";});
-      var reasonIndex=canonicalHeaders.findIndex(function(h){return h.toLowerCase()==="compliancereasontext";});
+      var sourceIndex=canonicalHeaders.findIndex(function(h){return h.toLowerCase().replace(/[^a-z0-9]/g,"")==="recipientsource";});
+      var reasonIndex=canonicalHeaders.findIndex(function(h){return h.toLowerCase().replace(/[^a-z0-9]/g,"")==="compliancereasontext";});
       if(emailIndex<0||nameIndex<0) throw new Error("CSV must include mandatory headers RecipientEmail and RecipientFirstName.");
+      if(sourceIndex<0) throw new Error("CSV must include RECIPIENT_SOURCE describing the documented source for each recipient.");
       if(reasonIndex<0) throw new Error("CSV must include COMPLIANCE_REASON_TEXT with the actual source or reason for each recipient.");
       var seenEmails=new Set(),result=[];
       var summary={missingEmailRows:0,duplicateEmails:0,missingNames:0};
@@ -370,12 +401,14 @@
         if(!r.some(function(c){return cleanCsvCell(c)!=="";})) return;
         var email=String(r[emailIndex]||"").replace(/_x000D_/gi,"").replace(/\s/g,"").trim();
         var name=cleanCsvCell(r[nameIndex]);
+        var source=cleanCsvCell(r[sourceIndex]);
         var reason=cleanCsvCell(r[reasonIndex]);
         var rowNumber=index+2;
         if(!email){summary.missingEmailRows++;return;}
         if(!emailPattern.test(email)) throw new Error("Row "+rowNumber+": invalid RecipientEmail: "+cleanCsvCell(r[emailIndex])+".");
         if(/\b(first name|first_name|test|sample|example)\b|@example\.(com|net)|recipient@/i.test(email)) throw new Error("Row "+rowNumber+": sample or placeholder RecipientEmail rejected: "+email);
         if(/\bplaceholder\b|\[.*\]|(?:street address|property address|example\.com|555-?010)/i.test(r.join(" "))) throw new Error("Row "+rowNumber+": placeholder or sample field detected.");
+        if(!source) throw new Error("Row "+rowNumber+": RECIPIENT_SOURCE is required; enter the documented source, such as Crexi Inquiry or Website Inquiry.");
         if(!reason) throw new Error("Row "+rowNumber+": COMPLIANCE_REASON_TEXT is required; enter the actual source or reason this recipient should receive the message.");
         if(/previously expressed interest in LAND-STAR properties|submitted an inquiry about a property|existing business relationship/i.test(reason))
           throw new Error("Row "+rowNumber+": replace the broad default compliance text with the verified actual source or reason.");
@@ -420,9 +453,19 @@
           firstname:"RecipientFirstName",
           propertyaddress:"PropertyAddress",
           preheader:"Preheader",
+          source:"RECIPIENT_SOURCE",
+          leadsource:"RECIPIENT_SOURCE",
+          recipientsource:"RECIPIENT_SOURCE",
+          sourcereference:"RECIPIENT_SOURCE_REFERENCE",
+          recipientreference:"RECIPIENT_SOURCE_REFERENCE",
+          recipientsourcereference:"RECIPIENT_SOURCE_REFERENCE",
+          evidencereference:"RECIPIENT_SOURCE_REFERENCE",
+          evidenceid:"RECIPIENT_SOURCE_REFERENCE",
+          crmreference:"RECIPIENT_SOURCE_REFERENCE",
+          crmrecordid:"RECIPIENT_SOURCE_REFERENCE",
+          sourceurl:"RECIPIENT_SOURCE_REFERENCE",
           compliancereason:"COMPLIANCE_REASON_TEXT",
           recipientcompliancereason:"COMPLIANCE_REASON_TEXT",
-          recipientsource:"COMPLIANCE_REASON_TEXT",
           recipientsourceorreason:"COMPLIANCE_REASON_TEXT"
         };
         if(aliases[normalized]) return aliases[normalized];
@@ -436,7 +479,11 @@
       columns.forEach(function(key){result[key]=values[key]||"";});
       result.RecipientEmail=recipient?recipient.RecipientEmail:"";
       result.RecipientFirstName=recipient?recipient.RecipientFirstName:"First name";
-      if(recipient) result.COMPLIANCE_REASON_TEXT=recipient.COMPLIANCE_REASON_TEXT||"";
+      if(recipient){
+        result.RECIPIENT_SOURCE=recipient.RECIPIENT_SOURCE||"";
+        result.RECIPIENT_SOURCE_REFERENCE=recipient.RECIPIENT_SOURCE_REFERENCE||"";
+        result.COMPLIANCE_REASON_TEXT=recipient.COMPLIANCE_REASON_TEXT||"";
+      }
       return result;
     }
     function renderEmail(data,forPreview) {
@@ -682,6 +729,15 @@
         }else if(!input.value.trim()) issues.push(input.labels[0].textContent.replace(" *","")+" is required.");
       });
       if(!recipients.length) issues.push("Upload a valid recipient CSV.");
+      recipients.forEach(function(recipient,index){
+        var rowNumber=index+2;
+        if(!String(recipient.RECIPIENT_SOURCE||"").trim())
+          issues.push("Recipient row "+rowNumber+" is missing RECIPIENT_SOURCE.");
+        var reason=String(recipient.COMPLIANCE_REASON_TEXT||"").trim();
+        if(!reason) issues.push("Recipient row "+rowNumber+" is missing COMPLIANCE_REASON_TEXT.");
+        else if(/previously expressed interest in LAND-STAR properties|submitted an inquiry about a property|existing business relationship/i.test(reason))
+          issues.push("Recipient row "+rowNumber+" uses the broad default compliance reason; enter the verified actual source or reason.");
+      });
       if(!images.logo) issues.push("Load the default Logo.svg or choose a company logo.");
       if(!images.hero||images.hero.slideCount<2) issues.push("Select between 2 and 5 property photos for the slideshow.");
       var rendered=renderEmail(tokenValues(recipients[0]||null),false);
@@ -709,10 +765,42 @@
       var value=campaignConfig()&&campaignConfig().maxRecipientsPerRun;
       return Number.isInteger(value)&&value>0?value:0;
     }
+    function isApprovedSenderEmail(email){
+      var allowed=campaignConfig()&&campaignConfig().approvedSenderEmails;
+      var normalized=String(email||"").trim().toLowerCase();
+      return !!normalized&&Array.isArray(allowed)&&allowed.some(function(address){
+        return String(address||"").trim().toLowerCase()===normalized;
+      });
+    }
+    async function verifySenderWithServer(accessToken){
+      var token=accessToken?{accessToken:accessToken}:await authClient.acquireTokenSilent({
+        scopes:["Mail.Send","User.Read"],
+        account:authAccount
+      });
+      if(!token||!token.accessToken) throw new Error("Microsoft did not provide an access token for server-side sender verification.");
+      var response=await fetch("/api/authorize-sender",{
+        method:"POST",
+        headers:{Authorization:"Bearer "+token.accessToken}
+      });
+      if(!response||response.ok!==true){
+        var detail=response?await response.text():"No response";
+        throw new Error("Server-side sender authorization failed (HTTP "+(response?response.status:"no response")+"). "+String(detail||"").slice(0,300));
+      }
+      var identity=await response.json();
+      var upn=String(identity&&identity.userPrincipalName||"").trim().toLowerCase();
+      var email=String(identity&&identity.email||"").trim().toLowerCase();
+      var signedInAs=String(authAccount&&authAccount.username||"").trim().toLowerCase();
+      if(!upn||!isApprovedSenderEmail(upn)||(email&&!isApprovedSenderEmail(email))||
+          (signedInAs!==upn&&signedInAs!==email)){
+        throw new Error("Only explicitly approved sender mailboxes are permitted.");
+      }
+      return {token:token,senderEmail:email||upn};
+    }
     function updateSendAvailability(){
-      document.getElementById("send-button").disabled=!authAccount||sendingCampaign||campaignRunLocked||campaignPreflightRunning;
-      document.getElementById("sign-out-button").hidden=!authAccount;
-      document.getElementById("sign-in-button").hidden=!!authAccount;
+      document.getElementById("send-button").disabled=!authAccount||!senderAuthorizationVerified||sendingCampaign||campaignRunLocked||campaignPreflightRunning;
+      document.getElementById("sign-out-button").hidden=!authAccount||!senderAuthorizationVerified;
+      document.getElementById("sign-in-button").hidden=senderAuthorizationVerified;
+      document.getElementById("sign-in-button").disabled=senderAuthorizationRunning||!authClient;
     }
     function initializeAuth(){
       var setup=window.LANDSTAR_AUTH;
@@ -723,8 +811,8 @@
         updateSendAvailability();
         return;
       }
-      if(!config||!config.clientId||!config.tenantId||!recipientLimit()){
-        authStatus.textContent="IT setup required: configure the Entra app ID, tenant ID, and recipient limit in campaign-config.js.";
+      if(!config||!config.clientId||!config.tenantId||!recipientLimit()||!Array.isArray(config.approvedSenderEmails)||!config.approvedSenderEmails.length){
+        authStatus.textContent="IT setup required: configure Entra IDs, recipient limit, and approved sender mailboxes in campaign-config.js.";
         document.getElementById("sign-in-button").disabled=true;
         updateSendAvailability();
         return;
@@ -749,17 +837,39 @@
           var accounts=authClient.getAllAccounts();
           authAccount=result&&result.account?result.account:authClient.getActiveAccount();
           if(!authAccount&&accounts.length===1) authAccount=accounts[0];
-          if(authAccount&&authAccount.tenantId&&authAccount.tenantId.toLowerCase()!==config.tenantId.toLowerCase()){
+          if(authAccount&&(typeof authAccount.tenantId!=="string"||authAccount.tenantId.toLowerCase()!==config.tenantId.toLowerCase()||
+              !isApprovedSenderEmail(authAccount.username))){
             authAccount=null;
-            authStatus.textContent="Rejected: the signed-in account is outside the approved LAND-STAR tenant.";
+            authClient.setActiveAccount(null);
+            authStatus.textContent="Rejected: only explicitly approved LAND-STAR sender mailboxes are permitted.";
             updateSendAvailability();
             return;
           }
-          if(authAccount) authClient.setActiveAccount(authAccount);
-          document.getElementById("sign-in-button").disabled=!!authAccount;
-          authStatus.textContent=authAccount?"Signed in as "+authAccount.username+". Campaigns send from this account.":"Sign in with the Microsoft 365 mailbox that should send the campaign.";
+          if(authAccount){
+            authClient.setActiveAccount(authAccount);
+            senderAuthorizationRunning=true;
+            authStatus.textContent="Verifying the approved sending mailbox with the campaign server…";
+            updateSendAvailability();
+            return verifySenderWithServer().then(function(verification){
+              senderAuthorizationVerified=true;
+              authStatus.textContent="Signed in as "+verification.senderEmail+". This approved mailbox will send the campaign.";
+            }).catch(function(error){
+              authAccount=null;
+              senderAuthorizationVerified=false;
+              authClient.setActiveAccount(null);
+              authStatus.textContent="Sender authorization failed: "+(error.message||String(error));
+            }).then(function(){
+              senderAuthorizationRunning=false;
+              updateSendAvailability();
+            });
+          }
+          senderAuthorizationVerified=false;
+          authStatus.textContent="Sign in with an approved Microsoft 365 sender mailbox.";
           updateSendAvailability();
         }).catch(function(error){
+          authAccount=null;
+          senderAuthorizationVerified=false;
+          senderAuthorizationRunning=false;
           authStatus.textContent="Microsoft sign-in setup failed: "+(error.message||String(error));
           updateSendAvailability();
         });
@@ -769,26 +879,38 @@
       }
     }
     function signIn(){
-      if(!authClient) return;
+      if(!authClient||senderAuthorizationRunning) return;
       var config=campaignConfig();
-      document.getElementById("sign-in-button").disabled=true;
-      authClient.loginPopup({scopes:["Mail.Send"]}).then(function(result){
-        if(result.account&&result.account.tenantId&&result.account.tenantId.toLowerCase()!==config.tenantId.toLowerCase()){
-          throw new Error("The account is outside the approved LAND-STAR tenant.");
+      senderAuthorizationRunning=true;
+      updateSendAvailability();
+      authClient.loginPopup({scopes:["Mail.Send","User.Read"]}).then(function(result){
+        if(!result.account||typeof result.account.tenantId!=="string"||
+            result.account.tenantId.toLowerCase()!==config.tenantId.toLowerCase()||
+            !isApprovedSenderEmail(result.account.username)){
+          throw new Error("Only explicitly approved sender mailboxes in the LAND-STAR tenant are permitted.");
         }
         authAccount=result.account;
         authClient.setActiveAccount(authAccount);
-        authStatus.textContent="Signed in as "+authAccount.username+". Campaigns send from this account.";
-        updateSendAvailability();
+        return verifySenderWithServer(result.accessToken);
+      }).then(function(verification){
+        senderAuthorizationVerified=true;
+        authStatus.textContent="Signed in as "+verification.senderEmail+". This approved mailbox will send the campaign.";
       }).catch(function(error){
+        authAccount=null;
+        senderAuthorizationVerified=false;
+        authClient.setActiveAccount(null);
         authStatus.textContent="Sign-in failed: "+(error.message||String(error));
-        document.getElementById("sign-in-button").disabled=false;
+      }).then(function(){
+        senderAuthorizationRunning=false;
+        updateSendAvailability();
       });
     }
     function signOut(){
       if(!authClient||!authAccount) return;
       authClient.logoutPopup({account:authAccount,mainWindowRedirectUri:location.href}).then(function(){
         authAccount=null;
+        senderAuthorizationVerified=false;
+        authClient.setActiveAccount(null);
         authStatus.textContent="Signed out.";
         document.getElementById("sign-in-button").disabled=false;
         updateSendAvailability();
@@ -830,10 +952,6 @@
       });
       recipients.forEach(function(recipient,index){
         if(/example\.com/i.test(recipient.RecipientEmail)) issues.push("Recipient row "+(index+2)+" still uses an example.com address.");
-        var reason=String(recipient.COMPLIANCE_REASON_TEXT||"").trim();
-        if(!reason) issues.push("Recipient row "+(index+2)+" is missing COMPLIANCE_REASON_TEXT.");
-        else if(/previously expressed interest in LAND-STAR properties|submitted an inquiry about a property|existing business relationship/i.test(reason))
-          issues.push("Recipient row "+(index+2)+" uses the broad default compliance reason; enter the verified actual source or reason.");
       });
       return Array.from(new Set(issues));
     }
@@ -870,6 +988,7 @@
     function renderCampaignHistory(){
       var host=document.getElementById("campaign-history");
       host.innerHTML="";
+      document.getElementById("clear-campaign-history-button").disabled=sendingCampaign||campaignPreflightRunning;
       if(!campaignHistory.length){
         host.textContent="No campaigns have been persisted in this browser.";
         return;
@@ -895,7 +1014,13 @@
             if(input){input.value=campaign.property[key]||"";values[key]=input.value;}
           });
           recipients=(campaign.recipients||[]).map(function(record){
-            return {RecipientEmail:record.emailAddress,RecipientFirstName:record.firstName};
+            return {
+              RecipientEmail:record.emailAddress,
+              RecipientFirstName:"there",
+              RECIPIENT_SOURCE:record.recipientSource||"",
+              RECIPIENT_SOURCE_REFERENCE:record.sourceReference||"",
+              COMPLIANCE_REASON_TEXT:record.complianceReasonText||""
+            };
           });
           activeCampaign=JSON.parse(JSON.stringify(campaign));
           activeCampaign.status="Draft";
@@ -913,7 +1038,7 @@
       });
     }
     function getAccessToken(){
-      var request={scopes:["Mail.Send"],account:authAccount};
+      var request={scopes:["Mail.Send","User.Read"],account:authAccount};
       return authClient.acquireTokenSilent(request).catch(function(error){
         if(error instanceof window.LANDSTAR_AUTH.InteractionRequiredAuthError)
           return authClient.acquireTokenPopup(request);
@@ -921,7 +1046,7 @@
       });
     }
     async function sendCampaign(){
-      if(sendingCampaign||campaignRunLocked||campaignPreflightRunning||!authClient||!authAccount) return;
+      if(sendingCampaign||campaignRunLocked||campaignPreflightRunning||!authClient||!authAccount||!senderAuthorizationVerified) return;
       var issues=validateForSend();
       if(issues.length){
         showStatus("Please complete or correct the following before sending:\n• "+issues.join("\n• "),true);
@@ -948,8 +1073,9 @@
       campaignPreflightRunning=false;
       form.querySelectorAll("input,textarea").forEach(function(input){input.disabled=false;});
       updateSendAvailability();
-      var reasonSet=new Set(recipients.map(function(recipient){return String(recipient.COMPLIANCE_REASON_TEXT||"").trim();}).filter(Boolean));
-      var summary="From: "+authAccount.username+"\nProperty: "+values.PropertyAddress+"\nRecipients: "+recipients.length+" individual emails\nVerified recipient reason groups: "+reasonSet.size+"\nSubject: "+values.PropertyAddress+" | LAND-STAR Real Estate";
+      var sourceGroups=new Set(recipients.map(function(recipient){return String(recipient.RECIPIENT_SOURCE||"").trim();}).filter(Boolean));
+      var referencedRecipients=recipients.filter(function(recipient){return String(recipient.RECIPIENT_SOURCE_REFERENCE||"").trim();}).length;
+      var summary="From: "+authAccount.username+"\nProperty: "+values.PropertyAddress+"\nRecipients: "+recipients.length+" individual emails\nRecipient source groups: "+sourceGroups.size+"\nRecipients with an evidence/reference ID: "+referencedRecipients+"\nSubject: "+values.PropertyAddress+" | LAND-STAR Real Estate";
       document.getElementById("confirm-summary").textContent=summary;
       document.getElementById("confirm-review").checked=false;
       document.getElementById("confirm-reasons").checked=false;
@@ -958,7 +1084,7 @@
       document.getElementById("send-confirmation").showModal();
     }
     async function sendConfirmedCampaign(){
-      if(sendingCampaign||campaignRunLocked||!authClient||!authAccount) return;
+      if(sendingCampaign||campaignRunLocked||!authClient||!authAccount||!senderAuthorizationVerified) return;
       sendingCampaign=true;
       stopAfterCurrent=false;
       updateSendAvailability();
@@ -977,7 +1103,9 @@
         if(!previous) return createRecipientRecord(recipient,activeCampaign?activeCampaign.campaignId:"pending",index);
         var record=JSON.parse(JSON.stringify(previous));
         record.emailAddress=recipient.RecipientEmail;
-        record.firstName=recipient.RecipientFirstName;
+        record.recipientSource=recipient.RECIPIENT_SOURCE;
+        record.sourceReference=recipient.RECIPIENT_SOURCE_REFERENCE||"";
+        record.complianceReasonText=recipient.COMPLIANCE_REASON_TEXT;
         if(typeof record.attemptCount!=="number"||!isFinite(record.attemptCount)) record.attemptCount=0;
         return record;
       });
@@ -1043,6 +1171,10 @@
               }
             });
             token=delivery.token;
+            if(delivery.senderEmail){
+              activeCampaign.sendingMailbox=delivery.senderEmail;
+              persistCampaignOrThrow("Sending",campaignRecipientRecords);
+            }
           }catch(error){
             if(error.outcomeUnknown||record.sendingStatus==="Unknown outcome") unknownOutcome=true;
             throw error;
@@ -1114,6 +1246,23 @@
     document.getElementById("close-history-button").addEventListener("click",function(){
       document.getElementById("campaign-history-dialog").close();
     });
+    document.getElementById("clear-campaign-history-button").addEventListener("click",function(){
+      if(sendingCampaign||campaignPreflightRunning){
+        showStatus("Campaign history cannot be cleared while send review or sending is in progress.",true);
+        return;
+      }
+      if(!window.confirm("Permanently clear all saved campaign history from this browser profile? This removes recipient send-status records and may remove protection against duplicate sends. Check Sent Items first if any outcome is unresolved. This cannot be undone.")) return;
+      try{
+        localStorage.removeItem("landstarCampaignHistory");
+        campaignHistory=[];
+        activeCampaign=null;
+        campaignRunLocked=false;
+        renderCampaignHistory();
+        showStatus("Saved campaign history was cleared from this browser profile.",false);
+      }catch(error){
+        showStatus("Saved campaign history could not be cleared: "+(error.message||String(error)),true);
+      }
+    });
     document.getElementById("sign-in-button").addEventListener("click",signIn);
     document.getElementById("sign-out-button").addEventListener("click",signOut);
     document.getElementById("send-button").addEventListener("click",sendCampaign);
@@ -1144,10 +1293,18 @@
       loadDefaultLogo();
     });
     document.getElementById("clear-button").addEventListener("click",function(){
+      if(sendingCampaign||campaignPreflightRunning){
+        showStatus("Campaign details cannot be cleared while send review or sending is in progress.",true);
+        return;
+      }
       var prompt=campaignRunLocked
         ?"One or more messages may already have been accepted. Check Sent Items before clearing and starting another send. Clear the campaign now?"
         :"Clear all campaign details, uploaded images, and the recipient list?";
       if(!window.confirm(prompt)) return;
+      if(activeCampaign&&!persistCampaign(activeCampaign.status,activeCampaign.recipients||[],activeCampaign.completionTimestamp)){
+        showStatus("The current campaign could not be preserved in history; the form was not cleared.",true);
+        return;
+      }
       slideshowRevision++;
       form.reset();values={};images={};recipients=[];
       groups.forEach(function(group){group.fields.forEach(function(spec){var input=document.getElementById("field-"+spec[0]);input.value=defaults[spec[0]]||"";values[spec[0]]=input.value;});});
@@ -1155,6 +1312,7 @@
       document.getElementById("slide-count").textContent="No slideshow photos selected.";
       document.getElementById("send-progress").textContent="";
       campaignRunLocked=false;
+      activeCampaign=null;
       status.textContent="";status.className="status";
       refreshPreview();
       loadDefaultLogo();

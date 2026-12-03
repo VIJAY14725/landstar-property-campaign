@@ -2,6 +2,7 @@ const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
+const { pathToFileURL } = require("node:url");
 
 const root = __dirname;
 const siteRoot = path.join(root, "site");
@@ -9,7 +10,20 @@ const dataDir = process.env.CAMPAIGN_DATA_DIR || path.join(root, "data");
 const suppressionFile = path.join(dataDir, "suppression.json");
 const suppressionInitializedFile = path.join(dataDir, ".suppression-initialized");
 const preferenceFile = path.join(dataDir, "preferences.json");
+let approvedSenderEmails = new Set();
+const senderIdentityCache = new Map();
 fs.mkdirSync(dataDir, { recursive: true });
+
+async function loadSenderAllowlist() {
+  const moduleUrl = pathToFileURL(path.join(root, "campaign-config.js")).href;
+  const configModule = await import(moduleUrl);
+  const configured = configModule.default && configModule.default.approvedSenderEmails;
+  if (!Array.isArray(configured) || configured.length === 0 ||
+      configured.some(email => typeof email !== "string" || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))) {
+    throw new Error("campaign-config.js must define valid approvedSenderEmails.");
+  }
+  approvedSenderEmails = new Set(configured.map(email => email.trim().toLowerCase()));
+}
 
 function readSuppression() {
   let suppression;
@@ -65,17 +79,27 @@ function sendJson(response, status, value) {
   });
   response.end(JSON.stringify(value));
 }
-function readBody(request) {
+function readBody(request, maxBytes = 100000) {
   return new Promise((resolve, reject) => {
-    let body = "";
+    const chunks = [];
+    let bodyBytes = 0;
+    let settled = false;
     request.on("data", chunk => {
-      body += chunk;
-      if (body.length > 100000) {
-        reject(new Error("Request too large"));
-        request.destroy();
+      if (settled) return;
+      bodyBytes += chunk.length;
+      if (bodyBytes > maxBytes) {
+        settled = true;
+        const tooLarge = new Error("Request too large");
+        tooLarge.statusCode = 413;
+        reject(tooLarge);
+        request.resume();
+        return;
       }
+      chunks.push(chunk);
     });
     request.on("end", () => {
+      if (settled) return;
+      const body = Buffer.concat(chunks).toString("utf8");
       try { resolve(body ? JSON.parse(body) : {}); }
       catch (error) {
         const invalidJson = new Error("Invalid JSON");
@@ -83,7 +107,59 @@ function readBody(request) {
         reject(invalidJson);
       }
     });
+    request.on("error", error => {
+      if (!settled) reject(error);
+    });
   });
+}
+
+function bearerToken(request) {
+  const match = /^Bearer\s+([^\s]+)$/i.exec(String(request.headers.authorization || ""));
+  return match ? match[1] : "";
+}
+async function verifyApprovedSender(request) {
+  const accessToken = bearerToken(request);
+  if (!accessToken) return { error: { status: 401, message: "A Microsoft access token is required." } };
+
+  const tokenHash = crypto.createHash("sha256").update(accessToken).digest("hex");
+  const cached = senderIdentityCache.get(tokenHash);
+  if (cached && cached.expiresAt > Date.now()) return { identity: cached.identity };
+
+  let graphResponse;
+  try {
+    graphResponse = await fetch("https://graph.microsoft.com/v1.0/me?$select=mail,userPrincipalName", {
+      headers: { "Authorization": "Bearer " + accessToken }
+    });
+  } catch (error) {
+    console.error("Could not verify Microsoft sender identity: " + error.message);
+    return { error: { status: 502, message: "Microsoft sender identity could not be verified." } };
+  }
+  if (!graphResponse.ok) {
+    return {
+      error: {
+        status: graphResponse.status === 401 ? 401 : 502,
+        message: "Microsoft sender identity verification failed."
+      }
+    };
+  }
+
+  let profile;
+  try {
+    profile = await graphResponse.json();
+  } catch (error) {
+    return { error: { status: 502, message: "Microsoft returned an invalid sender identity response." } };
+  }
+  const userPrincipalName = normalizeEmail(profile && profile.userPrincipalName);
+  const email = normalizeEmail(profile && profile.mail);
+  if (!validEmail(userPrincipalName) || !approvedSenderEmails.has(userPrincipalName) ||
+      (email && (!validEmail(email) || !approvedSenderEmails.has(email)))) {
+    return { error: { status: 403, message: "Only explicitly approved sender mailboxes are permitted." } };
+  }
+
+  const identity = { userPrincipalName: userPrincipalName, email: email || userPrincipalName };
+  if (senderIdentityCache.size >= 1000) senderIdentityCache.delete(senderIdentityCache.keys().next().value);
+  senderIdentityCache.set(tokenHash, { identity: identity, expiresAt: Date.now() + 120000 });
+  return { identity: identity };
 }
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, ch => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[ch]));
@@ -93,6 +169,62 @@ function suppressionPage(email, suppressed) {
 }
 
 async function handleApi(request, response, pathname, url) {
+  if (pathname === "/api/authorize-sender" && request.method === "POST") {
+    const result = await verifyApprovedSender(request);
+    if (result.error) return sendJson(response, result.error.status, { error: result.error.message });
+    return sendJson(response, 200, result.identity);
+  }
+  if (pathname === "/api/send-mail" && request.method === "POST") {
+    try {
+      const body = await readBody(request, 4 * 1024 * 1024);
+      const recipients = body && body.message && body.message.toRecipients;
+      const recipientEmail = recipients && recipients.length === 1 &&
+        recipients[0] && recipients[0].emailAddress && normalizeEmail(recipients[0].emailAddress.address);
+      if (!body || !body.message || !Array.isArray(recipients) || recipients.length !== 1 ||
+          !validEmail(recipientEmail) || body.saveToSentItems !== true) {
+        return sendJson(response, 400, { error: "A single valid recipient and saveToSentItems=true are required." });
+      }
+
+      const sender = await verifyApprovedSender(request);
+      if (sender.error) return sendJson(response, sender.error.status, { error: sender.error.message });
+      let suppression;
+      try {
+        suppression = readSuppression();
+      } catch (error) {
+        console.error(error.message);
+        return sendJson(response, 500, { error: "Suppression list unavailable; sending is blocked." });
+      }
+      if (suppression.some(item => item.email === recipientEmail)) {
+        return sendJson(response, 409, { error: "Recipient is on the centralized suppression list." });
+      }
+
+      const accessToken = bearerToken(request);
+      const graphResponse = await fetch("https://graph.microsoft.com/v1.0/me/sendMail", {
+        method: "POST",
+        headers: {
+          "Authorization": "Bearer " + accessToken,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(body)
+      });
+      const responseHeaders = {
+        "Content-Type": graphResponse.headers.get("content-type") || "application/json; charset=utf-8",
+        "Cache-Control": "no-store",
+        "X-Content-Type-Options": "nosniff",
+        "X-LANDSTAR-Verified-Sender": sender.identity.email
+      };
+      const retryAfter = graphResponse.headers.get("retry-after");
+      if (retryAfter) responseHeaders["Retry-After"] = retryAfter;
+      const graphBody = Buffer.from(await graphResponse.arrayBuffer());
+      response.writeHead(graphResponse.status, responseHeaders);
+      return response.end(graphBody);
+    } catch (error) {
+      if (!error.statusCode) console.error("Server-side campaign send failed: " + error.message);
+      return sendJson(response, error.statusCode || 502, {
+        error: error.statusCode ? error.message : "Server-side campaign send failed."
+      });
+    }
+  }
   if (pathname === "/api/suppression" && request.method === "GET") {
     const email = normalizeEmail(url.searchParams.get("email"));
     if (!validEmail(email)) return sendJson(response, 400, { error: "Valid email required" });
@@ -231,4 +363,9 @@ const server = http.createServer(async (request, response) => {
 });
 
 const port = Number(process.env.PORT || 4173);
-server.listen(port, () => console.log("LAND-STAR campaign server listening on port " + server.address().port));
+loadSenderAllowlist().then(() => {
+  server.listen(port, () => console.log("LAND-STAR campaign server listening on port " + server.address().port));
+}).catch(error => {
+  console.error("Campaign sender allowlist setup failed: " + error.message);
+  process.exitCode = 1;
+});
