@@ -8,6 +8,20 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 function Html([string]$value) { if ($null -eq $value) { return '' }; return [System.Net.WebUtility]::HtmlEncode($value) }
+function Render-Highlight([string]$value) {
+    $lines = [regex]::Split(($value -replace '_x000D_', ''), "`r`n|`r|`n")
+    $rendered = @()
+    for ($i = 0; $i -lt $lines.Count; $i++) {
+        $line = $lines[$i]
+        $bulletMarker = [regex]::Match($line, '^\s*(?:\u2022|-)\s+')
+        $text = if ($bulletMarker.Success) { $line.Substring($bulletMarker.Length) } else { $line }
+        $bullet = $i -eq 0 -or $bulletMarker.Success
+        $bulletContent = if ($bullet) { '&#8226;' } else { '&nbsp;' }
+        $rendered += '<tr><td width="24" valign="top" style="padding:2px 5px 5px 0;">' +
+            $bulletContent + '</td><td style="padding:2px 0 5px;">' + (Html $text) + '</td></tr>'
+    }
+    return [string]::Join('', $rendered)
+}
 function Set-CidAttachment($mail, [string]$path, [string]$cid) {
     if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "Required inline image missing: $path" }
     $attachment = $mail.Attachments.Add((Resolve-Path -LiteralPath $path).Path, 1, 0)
@@ -29,7 +43,7 @@ function Normalize-TokenName([string]$name) {
     return $name
 }
 $template = [IO.File]::ReadAllText((Resolve-Path -LiteralPath $TemplatePath).Path)
-$optionalTokens = @('ALL_PROPERTIES_URL', 'DIRECTORY_URL', 'NEWSLETTER_URL', 'VIEW_IN_BROWSER_URL', 'COMPANY_MAILING_ADDRESS')
+$optionalTokens = @('ALL_PROPERTIES_URL', 'DIRECTORY_URL', 'NEWSLETTER_URL', 'VIEW_IN_BROWSER_URL')
 $tokenMatches = [regex]::Matches($template, '\{\{[A-Za-z0-9_]+\}\}') | ForEach-Object { Normalize-TokenName ([regex]::Match($_.Value, '[A-Za-z0-9_]+').Value) } | Where-Object { $optionalTokens -notcontains $_ } | Select-Object -Unique
 $outlook = New-Object -ComObject Outlook.Application
 $seenEmails = @{}
@@ -56,7 +70,8 @@ foreach ($row in $rows) {
     foreach ($property in $row.PSObject.Properties) {
         $name = Normalize-TokenName $property.Name
         $token = '{{' + $name + '}}'
-        $htmlBody = $htmlBody.Replace($token, (Html ([string]$property.Value)), [StringComparison]::OrdinalIgnoreCase)
+        $replacement = if ($name -ieq 'HIGHLIGHT_1') { Render-Highlight ([string]$property.Value) } else { Html ([string]$property.Value) }
+        $htmlBody = $htmlBody.Replace($token, $replacement, [StringComparison]::OrdinalIgnoreCase)
     }
     foreach ($name in $optionalTokens) {
         $property = $row.PSObject.Properties | Where-Object { $_.Name -ieq $name }
@@ -79,9 +94,6 @@ foreach ($row in $rows) {
     }
     if ([string]::IsNullOrWhiteSpace([string]$row.ALL_PROPERTIES_URL) -or [string]::IsNullOrWhiteSpace([string]$row.DIRECTORY_URL)) {
         $htmlBody = [regex]::Replace($htmlBody, '<tr><td height="10" style="height:10px;line-height:10px;font-size:1px;">&nbsp;</td></tr>', '')
-    }
-    if ([string]::IsNullOrWhiteSpace([string]$row.COMPANY_MAILING_ADDRESS)) {
-        $htmlBody = [regex]::Replace($htmlBody, '<p style="margin:8px 0 16px;font-size:12px;line-height:19px;">Our mailing address is:<br></p>', '')
     }
     $left = [regex]::Matches($htmlBody, '\{\{[A-Za-z0-9_]+\}\}') | ForEach-Object Value | Select-Object -Unique
     if ($left) { throw "Unfilled template tokens for $($row.RecipientEmail): $($left -join ', ')" }

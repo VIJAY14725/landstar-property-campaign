@@ -151,12 +151,11 @@
         <tr><td bgcolor="#84949a" align="center" style="padding:12px 20px 2px;background-color:#84949a;color:#ffffff;font-family:Arial,Helvetica,sans-serif;">
           <div style="padding-bottom:14px;font-size:15px;line-height:22px;">Hello {{RecipientFirstName}},</div>
           <div style="font-size:22px;line-height:29px;font-weight:normal;">{{PropertyAddress}}</div>
-          <div style="padding-top:9px;font-size:18px;line-height:25px;">{{City}}, {{COUNTY}} County, {{STATE}}</div>
           <div style="padding-top:9px;font-size:19px;line-height:27px;">{{ACREAGE}} Acres&nbsp; | &nbsp;{{PRICE}}</div>
         </td></tr>
-        <tr><td bgcolor="#84949a" style="padding:14px 28px 12px;background-color:#84949a;color:#ffffff;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:25px;">
-          <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" style="border-collapse:collapse;width:100%;color:#ffffff;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:25px;">
-            <tr><td width="24" valign="top" style="padding:2px 5px 5px 0;">&#8226;</td><td style="padding:2px 0 5px;">{{HIGHLIGHT_1}}</td></tr>
+        <tr><td bgcolor="#ffffff" style="padding:14px 28px 12px;background-color:#ffffff;color:#000000;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:25px;">
+          <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" style="border-collapse:collapse;width:100%;color:#000000;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:25px;">
+            {{HIGHLIGHT_1}}
           </table>
         </td></tr>
         <tr><td bgcolor="#84949a" style="padding:12px 18px 22px;background-color:#84949a;">
@@ -181,10 +180,9 @@
           </td></tr></table>
         </td></tr>
         <tr><td bgcolor="#2e5369" align="center" style="padding:4px 24px 22px;background-color:#2e5369;color:#ffffff;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:22px;">
-          <a href="{{COMPANY_WEBSITE_URL}}" style="color:#ffffff;text-decoration:underline;">{{COMPANY_WEBSITE_DISPLAY}}</a>
+          <a href="{{IABS_PAGE_URL}}" style="color:#ffffff;text-decoration:underline;">{{COMPANY_WEBSITE_DISPLAY}}</a>
           <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" style="border-collapse:collapse;width:100%;"><tr><td style="padding:21px 0 15px;border-bottom:1px solid #ffffff;font-size:1px;line-height:1px;">&nbsp;</td></tr></table>
           <p style="margin:19px 0 8px;font-size:12px;line-height:19px;">&copy; {{YEAR}} {{LEGAL_COMPANY_NAME}}. All rights reserved.</p>
-          <p style="margin:8px 0 16px;font-size:12px;line-height:19px;">Our mailing address is:<br>{{COMPANY_MAILING_ADDRESS}}</p>
           <p style="margin:8px 0;font-size:12px;line-height:19px;">{{COMPLIANCE_REASON_TEXT}}</p>
           <p style="margin:8px 0 16px;font-size:12px;line-height:19px;">You can <a href="{{PREFERENCES_URL}}" style="color:#ffffff;text-decoration:underline;">update your preferences</a> or <a href="{{UNSUBSCRIBE_URL}}" style="color:#ffffff;text-decoration:underline;">unsubscribe from this list</a>.</p>
           <a href="{{VIEW_IN_BROWSER_URL}}" style="color:#ffffff;text-decoration:underline;font-size:12px;">View this email in your browser</a>
@@ -200,18 +198,17 @@
   (function () {
     "use strict";
     var columns = [
-      "RecipientEmail","RecipientFirstName","Preheader","PropertyAddress","City","COUNTY","STATE","ACREAGE","PRICE",
+      "RecipientEmail","RecipientFirstName","Preheader","PropertyAddress","ACREAGE","PRICE",
       "HIGHLIGHT_1","PROPERTY_URL","ALL_PROPERTIES_URL","DIRECTORY_URL","NEWSLETTER_URL",
       "VIEW_IN_BROWSER_URL","AGENT_NAME","AGENT_EMAIL","AGENT_PHONE_TEL","AGENT_PHONE_DISPLAY",
       "COMPANY_WEBSITE_URL",
-      "COMPANY_WEBSITE_DISPLAY","LEGAL_COMPANY_NAME","COMPANY_MAILING_ADDRESS","RECIPIENT_SOURCE",
+      "COMPANY_WEBSITE_DISPLAY","IABS_PAGE_URL","LEGAL_COMPANY_NAME","RECIPIENT_SOURCE",
       "RECIPIENT_SOURCE_REFERENCE","COMPLIANCE_REASON_TEXT",
       "PREFERENCES_URL","UNSUBSCRIBE_URL","YEAR"
     ];
     var groups = [
       {id:"property-fields",fields:[
-        ["PropertyAddress","Property street address","text",true],["City","City","text",true],["COUNTY","County","text",true],
-        ["STATE","State","text",true],["ACREAGE","Acres","text",true],["PRICE","Price or price guidance","text",false],
+        ["PropertyAddress","Property Full address","text",true],["ACREAGE","Acres","text",true],["PRICE","Price or price guidance","text",false],
         ["HIGHLIGHT_1","Property highlight 1","textarea",true],["PROPERTY_URL","Property page URL","url",true],
         ["Preheader","Short inbox preview text","text",false]
       ]},
@@ -226,14 +223,16 @@
         ["ALL_PROPERTIES_URL","All properties URL","url",false],["DIRECTORY_URL","Company directory URL","url",false],
         ["NEWSLETTER_URL","Newsletter signup URL","url",false],["VIEW_IN_BROWSER_URL","View-in-browser URL","url",false],
         ["LEGAL_COMPANY_NAME","Legal company name","text",true],
-        ["COMPANY_MAILING_ADDRESS","Company mailing address","textarea",true],
         ["PREFERENCES_URL","Preference center URL","url",true],["UNSUBSCRIBE_URL","Working unsubscribe URL","url",true],
         ["YEAR","Copyright year","text",true]
       ]}
     ];
     var defaultCampaignOrigin=location.protocol==="file:"?"https://campaign.land-star.com":location.origin;
     var defaults = {
-      STATE:"TX",YEAR:String(new Date().getFullYear()),AGENT_NAME:"VENKAT(VICTOR) GOTTIPATI",
+      COMPANY_WEBSITE_URL:"https://www.land-star.us",
+      COMPANY_WEBSITE_DISPLAY:"Land-Star Real Estate LLC",
+      LEGAL_COMPANY_NAME:"Land-Star Real Estate LLC",
+      YEAR:String(new Date().getFullYear()),AGENT_NAME:"VENKAT(VICTOR) GOTTIPATI",
       AGENT_EMAIL:"venkat@land-star.us",AGENT_PHONE_TEL:"+12144557623",AGENT_PHONE_DISPLAY:"+1 (214) 455-7623",
       PREFERENCES_URL:defaultCampaignOrigin+"/preferences.html",
       UNSUBSCRIBE_URL:defaultCampaignOrigin+"/unsubscribe"
@@ -353,7 +352,7 @@
         group.fields.forEach(function (spec) {
           var key=spec[0],label=spec[1],type=spec[2],required=spec[3];
           var wrapper=document.createElement("div");
-          wrapper.className="field"+(type==="textarea"?" wide":"");
+          wrapper.className="field"+(type==="textarea"||key==="PropertyAddress"?" wide":"");
           var labelEl=document.createElement("label");
           labelEl.htmlFor="field-"+key;
           labelEl.textContent=label+(required?" *":"");
@@ -365,8 +364,30 @@
           input.required=required;
           input.value=defaults[key]||"";
           input.addEventListener("input",function(){values[key]=input.value;refreshPreview();});
+          if(key==="HIGHLIGHT_1"){
+            input.addEventListener("keydown",function(event){
+              if(event.key!=="Enter"||!event.shiftKey||event.isComposing) return;
+              event.preventDefault();
+              var start=input.selectionStart,end=input.selectionEnd;
+              var insertion="\n• ";
+              input.value=input.value.slice(0,start)+insertion+input.value.slice(end);
+              input.setSelectionRange(start+insertion.length,start+insertion.length);
+              values[key]=input.value;
+              refreshPreview();
+            });
+            var hint=document.createElement("span");
+            hint.className="hint";
+            hint.textContent="Enter starts an unbulleted line. Shift+Enter starts a bullet; lines starting with '- ' are also shown as bullets.";
+          }
           wrapper.appendChild(labelEl);
           wrapper.appendChild(input);
+          if(key==="HIGHLIGHT_1") wrapper.appendChild(hint);
+          if(key==="COMPANY_WEBSITE_DISPLAY"){
+            var linkHint=document.createElement("span");
+            linkHint.className="hint";
+            linkHint.textContent="This footer link opens the Information About Brokerage Services page.";
+            wrapper.appendChild(linkHint);
+          }
           host.appendChild(wrapper);
           values[key]=input.value;
         });
@@ -383,6 +404,9 @@
     }
     function cleanCsvCell(value) {
       return String(value==null?"":value).replace(/_x000D_/gi,"").replace(/[\r\n]+/g," ").replace(/\s+/g," ").trim();
+    }
+    function cleanHighlightCell(value) {
+      return String(value==null?"":value).replace(/_x000D_/gi,"").replace(/\r\n?/g,"\n").trim();
     }
     function parseCsv(text) {
       var parsed=parseCsvGrid(text);
@@ -426,7 +450,11 @@
         seenEmails.add(normalizedEmail);
         if(!name){name="there";summary.missingNames++;}
         var recipient={RecipientEmail:email,RecipientFirstName:name};
-        canonicalHeaders.forEach(function(header,columnIndex){recipient[header]=cleanCsvCell(r[columnIndex]);});
+        canonicalHeaders.forEach(function(header,columnIndex){
+          recipient[header]=header.toUpperCase()==="HIGHLIGHT_1"
+            ?cleanHighlightCell(r[columnIndex])
+            :cleanCsvCell(r[columnIndex]);
+        });
         recipient.RecipientEmail=email;
         recipient.RecipientFirstName=name;
         recipient.RECIPIENT_SOURCE=source;
@@ -489,6 +517,7 @@
     function tokenValues(recipient) {
       var result={};
       columns.forEach(function(key){result[key]=values[key]||"";});
+      result.IABS_PAGE_URL=defaultCampaignOrigin+"/iabs-information.jpg";
       result.RecipientEmail=recipient?recipient.RecipientEmail:"";
       result.RecipientFirstName=recipient?recipient.RecipientFirstName:"First name";
       if(recipient){
@@ -498,9 +527,20 @@
       }
       return result;
     }
+    function renderHighlight(value) {
+      return String(value==null?"":value).replace(/\r\n?/g,"\n").split("\n").map(function(line,index){
+        var bulletMarker=line.match(/^\s*(?:•|-)\s+/);
+        var text=bulletMarker?line.slice(bulletMarker[0].length):line;
+        var bullet=index===0||Boolean(bulletMarker);
+        return "<tr><td width=\"24\" valign=\"top\" style=\"padding:2px 5px 5px 0;\">"+
+          (bullet?"&#8226;":"&nbsp;")+
+          "</td><td style=\"padding:2px 0 5px;\">"+escapeHtml(text)+"</td></tr>";
+      }).join("");
+    }
     function renderEmail(data,forPreview) {
       var html=template.replace(/\{\{([A-Za-z0-9_]+)\}\}/g,function(token,key){
-        return Object.prototype.hasOwnProperty.call(data,key)?escapeHtml(data[key]):token;
+        if(!Object.prototype.hasOwnProperty.call(data,key)) return token;
+        return key==="HIGHLIGHT_1"?renderHighlight(data[key]):escapeHtml(data[key]);
       });
       if(!String(data.PRICE||"").trim()) html=html.replace("&nbsp; | &nbsp;</div>","</div>");
       if(!String(data.NEWSLETTER_URL||"").trim())
@@ -609,21 +649,72 @@
       if(bitCount) output.push(bitBuffer&255);
       return output;
     }
-    function createSlideshowGif(frames){
-      var width=600,height=400,bytes=[];
-      function byte(value){bytes.push(value&255);}
-      function word(value){byte(value);byte(value>>8);}
-      bytes.push(71,73,70,56,57,97);
-      word(width);word(height);bytes.push(247,0,0);
-      // Use one shared 6x7x6 RGB palette so every animation frame has identical colors.
-      for(var color=0;color<256;color++){
-        if(color<252){
-          byte(Math.round(Math.floor(color/42)*255/5));
-          byte(Math.round(Math.floor((color%42)/6)*255/6));
-          byte(Math.round((color%6)*255/5));
-        }else{byte(0);byte(0);byte(0);}
+    function createGifPalette(histogram){
+      var colors=[];
+      for(var key=0;key<histogram.length;key++){
+        if(!histogram[key]) continue;
+        colors.push({
+          key:key,
+          red:key>>10,
+          green:(key>>5)&31,
+          blue:key&31,
+          count:histogram[key]
+        });
       }
-      bytes.push(33,255,11,78,69,84,83,67,65,80,69,50,46,48,3,1,0,0,0);
+      var boxes=[colors];
+      while(boxes.length<256){
+        var selected=-1,selectedChannel=0,selectedScore=-1;
+        for(var boxIndex=0;boxIndex<boxes.length;boxIndex++){
+          var box=boxes[boxIndex];
+          if(box.length<2) continue;
+          var minimum=[31,31,31],maximum=[0,0,0],total=0;
+          box.forEach(function(color){
+            var channels=[color.red,color.green,color.blue];
+            for(var channel=0;channel<3;channel++){
+              minimum[channel]=Math.min(minimum[channel],channels[channel]);
+              maximum[channel]=Math.max(maximum[channel],channels[channel]);
+            }
+            total+=color.count;
+          });
+          var channelRange=maximum.map(function(value,index){return value-minimum[index];});
+          var channel=channelRange.indexOf(Math.max.apply(Math,channelRange));
+          var score=channelRange[channel]*Math.sqrt(total);
+          if(score>selectedScore){
+            selected=boxIndex;
+            selectedChannel=channel;
+            selectedScore=score;
+          }
+        }
+        if(selected<0) break;
+        var channelNames=["red","green","blue"];
+        var splitBox=boxes[selected].slice().sort(function(left,right){
+          return left[channelNames[selectedChannel]]-right[channelNames[selectedChannel]];
+        });
+        var weight=splitBox.reduce(function(total,color){return total+color.count;},0);
+        var accumulated=0,splitAt=0;
+        for(;splitAt<splitBox.length-1;splitAt++){
+          accumulated+=splitBox[splitAt].count;
+          if(accumulated>=weight/2){splitAt++;break;}
+        }
+        boxes.splice(selected,1,splitBox.slice(0,splitAt),splitBox.slice(splitAt));
+      }
+      var palette=[];
+      boxes.forEach(function(box){
+        var totals=[0,0,0],weight=0;
+        box.forEach(function(color){
+          totals[0]+=color.red*color.count;
+          totals[1]+=color.green*color.count;
+          totals[2]+=color.blue*color.count;
+          weight+=color.count;
+        });
+        palette.push(totals.map(function(value){return Math.round(value/weight*255/31);}));
+      });
+      while(palette.length<256) palette.push([0,0,0]);
+      return palette;
+    }
+    function createSlideshowGif(frames){
+      var width=600,height=400,bytes=[],frameData=[];
+      var histogram=new Uint32Array(32768);
       frames.forEach(function(image){
         var canvas=document.createElement("canvas");
         canvas.width=width;canvas.height=height;
@@ -632,9 +723,44 @@
         var scale=Math.min(width/image.naturalWidth,height/image.naturalHeight);
         var drawWidth=image.naturalWidth*scale,drawHeight=image.naturalHeight*scale;
         context.drawImage(image,(width-drawWidth)/2,(height-drawHeight)/2,drawWidth,drawHeight);
-        var rgba=context.getImageData(0,0,width,height).data,pixels=new Uint8Array(width*height);
-        for(var p=0,j=0;p<pixels.length;p++,j+=4)
-          pixels[p]=Math.round(rgba[j]*5/255)*42+Math.round(rgba[j+1]*6/255)*6+Math.round(rgba[j+2]*5/255);
+        var rgba=context.getImageData(0,0,width,height).data;
+        frameData.push(rgba);
+        for(var pixel=0,index=0;pixel<width*height;pixel++,index+=4){
+          var key=(Math.round(rgba[index]*31/255)<<10)|
+            (Math.round(rgba[index+1]*31/255)<<5)|
+            Math.round(rgba[index+2]*31/255);
+          histogram[key]++;
+        }
+      });
+      var palette=createGifPalette(histogram);
+      var paletteLookup=new Uint8Array(32768);
+      for(var colorKey=0;colorKey<paletteLookup.length;colorKey++){
+        var red=Math.round((colorKey>>10)*255/31);
+        var green=Math.round(((colorKey>>5)&31)*255/31);
+        var blue=Math.round((colorKey&31)*255/31);
+        var closestDistance=Infinity,closestColor=0;
+        for(var paletteIndex=0;paletteIndex<palette.length;paletteIndex++){
+          var candidate=palette[paletteIndex];
+          var redDistance=red-candidate[0],greenDistance=green-candidate[1],blueDistance=blue-candidate[2];
+          var distance=redDistance*redDistance+greenDistance*greenDistance+blueDistance*blueDistance;
+          if(distance<closestDistance){closestDistance=distance;closestColor=paletteIndex;}
+        }
+        paletteLookup[colorKey]=closestColor;
+      }
+      function byte(value){bytes.push(value&255);}
+      function word(value){byte(value);byte(value>>8);}
+      bytes.push(71,73,70,56,57,97);
+      word(width);word(height);bytes.push(247,0,0);
+      palette.forEach(function(color){byte(color[0]);byte(color[1]);byte(color[2]);});
+      bytes.push(33,255,11,78,69,84,83,67,65,80,69,50,46,48,3,1,0,0,0);
+      frameData.forEach(function(rgba){
+        var pixels=new Uint8Array(width*height);
+        for(var pixel=0,index=0;pixel<pixels.length;pixel++,index+=4){
+          var key=(Math.round(rgba[index]*31/255)<<10)|
+            (Math.round(rgba[index+1]*31/255)<<5)|
+            Math.round(rgba[index+2]*31/255);
+          pixels[pixel]=paletteLookup[key];
+        }
         bytes.push(33,249,4,8,150,0,0,0);
         byte(44);word(0);word(0);word(width);word(height);byte(0);
         byte(8);
