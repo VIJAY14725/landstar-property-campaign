@@ -3,7 +3,8 @@
 param(
     [Parameter(Mandatory=$true)][string]$DataCsv,
     [Parameter(Mandatory=$true)][string]$AssetsFolder,
-    [string]$TemplatePath = (Join-Path $PSScriptRoot 'landstar-property-campaign.html')
+    [string]$TemplatePath = (Join-Path $PSScriptRoot 'landstar-property-campaign.html'),
+    [ValidateRange(1,100)][int]$BatchLimit = 100
 )
 $ErrorActionPreference = 'Stop'
 function Html([string]$value) { if ($null -eq $value) { return '' }; return [System.Net.WebUtility]::HtmlEncode($value) }
@@ -22,28 +23,78 @@ if (-not (Test-Path -LiteralPath $TemplatePath -PathType Leaf)) { throw "HTML te
 if (-not (Test-Path -LiteralPath $AssetsFolder -PathType Container)) { throw "Assets folder not found: $AssetsFolder" }
 $rows = @(Import-Csv -LiteralPath $DataCsv)
 if ($rows.Count -eq 0) { throw 'The CSV has no recipient rows.' }
+if ($rows.Count -gt $BatchLimit) { throw "The CSV contains $($rows.Count) rows; BatchLimit is $BatchLimit. Split the CSV or increase BatchLimit." }
+function Normalize-TokenName([string]$name) {
+    if ($name -match '^PREHEADER$') { return 'Preheader' }
+    return $name
+}
 $template = [IO.File]::ReadAllText((Resolve-Path -LiteralPath $TemplatePath).Path)
+$optionalTokens = @('ALL_PROPERTIES_URL', 'DIRECTORY_URL', 'NEWSLETTER_URL', 'VIEW_IN_BROWSER_URL', 'COMPANY_MAILING_ADDRESS')
+$tokenMatches = [regex]::Matches($template, '\{\{[A-Za-z0-9_]+\}\}') | ForEach-Object { Normalize-TokenName ([regex]::Match($_.Value, '[A-Za-z0-9_]+').Value) } | Where-Object { $optionalTokens -notcontains $_ } | Select-Object -Unique
 $outlook = New-Object -ComObject Outlook.Application
+$seenEmails = @{}
 foreach ($row in $rows) {
-    if ([string]::IsNullOrWhiteSpace($row.RecipientEmail) -or $row.RecipientEmail -notmatch '^[^\s@]+@[^\s@]+\.[^\s@]+$') { throw "Invalid or empty RecipientEmail for row: $($row.RecipientFirstName)" }
+    $rowNumber = [array]::IndexOf($rows, $row) + 2
+    $email = ([string]$row.RecipientEmail).Trim()
+    if ([string]::IsNullOrWhiteSpace($email) -or $email -notmatch '^[^\s@]+@[^\s@]+\.[^\s@]+$') { throw "Row $($rowNumber): Invalid or empty RecipientEmail." }
+    if ($email -match '(@example\.(com|net)|\bplaceholder\b|recipient@example)') { throw "Row $($rowNumber): placeholder or sample RecipientEmail rejected: $email" }
+    $normalizedEmail = $email.ToLowerInvariant()
+    if ($seenEmails.ContainsKey($normalizedEmail)) { throw "Row $($rowNumber): duplicate RecipientEmail: $email" }
+    $seenEmails[$normalizedEmail] = $true
+    if ([string]::IsNullOrWhiteSpace([string]$row.RecipientFirstName)) { throw "Row $($rowNumber): RecipientFirstName is required." }
+    $complianceReason = [string]$row.COMPLIANCE_REASON_TEXT
+    if ([string]::IsNullOrWhiteSpace($complianceReason)) { throw "Row $($rowNumber): COMPLIANCE_REASON_TEXT is required; enter the actual verified source or reason for this recipient." }
+    if ($complianceReason -match 'previously expressed interest in LAND-STAR properties|submitted an inquiry about a property|existing business relationship') {
+        throw "Row $($rowNumber): replace the broad default compliance text with the verified actual source or reason."
+    }
+    foreach ($name in $tokenMatches) {
+        $property = $row.PSObject.Properties | Where-Object { $_.Name -ieq $name }
+        if ($null -eq $property -or [string]::IsNullOrWhiteSpace([string]$property.Value)) { throw "Row $($rowNumber): missing required template field $name." }
+    }
     $htmlBody = $template
-    foreach ($property in $row.PSObject.Properties) { $token = '{{' + $property.Name + '}}'; $htmlBody = $htmlBody.Replace($token, (Html ([string]$property.Value))) }
+    foreach ($property in $row.PSObject.Properties) {
+        $name = Normalize-TokenName $property.Name
+        $token = '{{' + $name + '}}'
+        $htmlBody = $htmlBody.Replace($token, (Html ([string]$property.Value)), [StringComparison]::OrdinalIgnoreCase)
+    }
+    foreach ($name in $optionalTokens) {
+        $property = $row.PSObject.Properties | Where-Object { $_.Name -ieq $name }
+        if ($null -eq $property -or [string]::IsNullOrWhiteSpace([string]$property.Value)) {
+            $htmlBody = [regex]::Replace($htmlBody, '\{\{' + $name + '\}\}', '', [Text.RegularExpressions.RegexOptions]::IgnoreCase)
+        }
+    }
+    if ([string]::IsNullOrWhiteSpace([string]$row.NEWSLETTER_URL)) {
+        $htmlBody = [regex]::Replace($htmlBody, '<td align="right"[^>]*><a href=""[^>]*>Sign up for newsletter</a></td>', '')
+    }
+    if ([string]::IsNullOrWhiteSpace([string]$row.VIEW_IN_BROWSER_URL)) {
+        $htmlBody = [regex]::Replace($htmlBody, '<td align="left"[^>]*><a href=""[^>]*>View this email in your browser</a></td>', '')
+        $htmlBody = [regex]::Replace($htmlBody, '<a href=""[^>]*>View this email in your browser</a>', '')
+    }
+    if ([string]::IsNullOrWhiteSpace([string]$row.ALL_PROPERTIES_URL)) {
+        $htmlBody = [regex]::Replace($htmlBody, '<tr><td bgcolor="#ffffff" align="center" style="padding:15px 10px;background-color:#ffffff;">\s*<a href=""[^>]*>View All Commercial Properties</a>\s*</td></tr>', '')
+    }
+    if ([string]::IsNullOrWhiteSpace([string]$row.DIRECTORY_URL)) {
+        $htmlBody = [regex]::Replace($htmlBody, '<tr><td bgcolor="#ffffff" align="center" style="padding:15px 10px;background-color:#ffffff;">\s*<a href=""[^>]*>View Company Directory</a>\s*</td></tr>', '')
+    }
+    if ([string]::IsNullOrWhiteSpace([string]$row.ALL_PROPERTIES_URL) -or [string]::IsNullOrWhiteSpace([string]$row.DIRECTORY_URL)) {
+        $htmlBody = [regex]::Replace($htmlBody, '<tr><td height="10" style="height:10px;line-height:10px;font-size:1px;">&nbsp;</td></tr>', '')
+    }
+    if ([string]::IsNullOrWhiteSpace([string]$row.COMPANY_MAILING_ADDRESS)) {
+        $htmlBody = [regex]::Replace($htmlBody, '<p style="margin:8px 0 16px;font-size:12px;line-height:19px;">Our mailing address is:<br></p>', '')
+    }
     $left = [regex]::Matches($htmlBody, '\{\{[A-Za-z0-9_]+\}\}') | ForEach-Object Value | Select-Object -Unique
     if ($left) { throw "Unfilled template tokens for $($row.RecipientEmail): $($left -join ', ')" }
     $logo = Join-Path $AssetsFolder 'landstar-logo.png'
     $hero = Join-Path $AssetsFolder 'property-hero.gif'
     if (-not (Test-Path -LiteralPath $hero -PathType Leaf)) { $hero = Join-Path $AssetsFolder 'property-hero.jpg' }
-    $optionalMark = Join-Path $AssetsFolder 'agent-mark.png'
     if (-not (Test-Path -LiteralPath $logo -PathType Leaf)) { throw "Required LAND-STAR logo asset not supplied: $logo. Add the real logo file; do not substitute a recreated mark." }
     if (-not (Test-Path -LiteralPath $hero -PathType Leaf)) { throw "Required property image missing: $hero" }
-    if (-not (Test-Path -LiteralPath $optionalMark -PathType Leaf)) { $htmlBody = [regex]::Replace($htmlBody, '(?s)\s*<!-- Optional: replace with a real agent/team mark.*?-->\s*<img src="cid:agent-mark".*?>', '') }
     $mail = $outlook.CreateItem(0)
     $mail.To = [string]$row.RecipientEmail
     $mail.Subject = "$($row.PropertyAddress) | LAND-STAR Real Estate"
     $mail.HTMLBody = $htmlBody
     [void](Set-CidAttachment $mail $logo 'landstar-logo')
     [void](Set-CidAttachment $mail $hero 'property-hero')
-    if (Test-Path -LiteralPath $optionalMark -PathType Leaf) { [void](Set-CidAttachment $mail $optionalMark 'agent-mark') }
     # Display opens an editable compose window. The script intentionally does not send or save automatically.
     $mail.Display()
 }
