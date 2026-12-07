@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>LAND-STAR email preferences</title>
+</head>
+<body style="font-family:Arial,sans-serif;max-width:560px;margin:40px auto;padding:0 20px;color:#1d2b34">
+  <h1>LAND-STAR email preferences</h1>
+  <form id="preferences-form">
+    <label>Email address<br><input id="email" name="email" type="email" required readonly></label>
+    <p><label><input id="marketing" type="checkbox" checked> Receive LAND-STAR marketing email</label></p>
+    <p><label><input id="property-updates" type="checkbox" checked> Receive property updates</label></p>
+    <button type="submit">Save preferences</button>
+  </form>
+  <p>Unsubscribing from marketing email is recorded immediately and cannot be undone by this form.</p>
+  <p id="result" role="status"></p>
+  <script>
+    var emailInput=document.getElementById("email");
+    var params=new URLSearchParams(location.search);
+    var result=document.getElementById("result");
+    var recipientToken=params.get("token");
+    async function loadPreferences(){
+      if(!emailInput.value.trim()||!recipientToken) return;
+      try{
+        var response=await fetch("/api/preferences?email="+encodeURIComponent(emailInput.value)+"&token="+encodeURIComponent(recipientToken),{cache:"no-store",referrerPolicy:"no-referrer"});
+        var data=await response.json();
+        if(!response.ok) throw new Error(data.error||"HTTP "+response.status);
+        document.getElementById("marketing").checked=data.preferences.marketing!==false;
+        document.getElementById("property-updates").checked=data.preferences.propertyUpdates!==false;
+      }catch(error){
+        result.textContent="Could not load saved preferences: "+(error.message||String(error));
+      }
+    }
+    if(params.get("email")&&recipientToken){
+      emailInput.value=params.get("email");
+      loadPreferences();
+    }else{
+      emailInput.disabled=true;
+      document.getElementById("preferences-form").querySelector("button").disabled=true;
+      result.textContent="This recipient link is invalid or expired.";
+    }
+    document.getElementById("preferences-form").addEventListener("submit",async function(event){
+      event.preventDefault();
+      try{
+        var response=await fetch("/api/preferences",{method:"POST",headers:{"Content-Type":"application/json"},referrerPolicy:"no-referrer",body:JSON.stringify({
+          email:emailInput.value,
+          token:recipientToken,
+          marketing:document.getElementById("marketing").checked,
+          propertyUpdates:document.getElementById("property-updates").checked
+        })});
+        var data=await response.json();
+        if(!response.ok) throw new Error(data.error||"HTTP "+response.status);
+        result.textContent="Preferences saved.";
+      }catch(error){
+        result.textContent="Could not save preferences: "+(error.message||String(error));
+      }
+    });
+  </script>
+</body>
+</html>
