@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import http from "node:http";
+import { createRequire } from "node:module";
 import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -10,21 +11,16 @@ import { fileURLToPath } from "node:url";
 import { checkRecipientSuppression, verifyCampaignDestinations } from "./campaign-delivery.js";
 
 const root = path.dirname(fileURLToPath(import.meta.url));
+const require = createRequire(import.meta.url);
+const { resolveCampaignDataDir } = require("./campaign-storage.cjs");
 
-test("production startup requires persistent storage and administrator configuration", function () {
-  const missingData = spawnSync(process.execPath, [path.join(root, "server.cjs")], {
-    cwd: root,
-    env: Object.assign({}, process.env, {
-      NODE_ENV: "production",
-      PORT: "0",
-      CAMPAIGN_DATA_DIR: "",
-      CAMPAIGN_PUBLIC_ORIGIN: "https://campaign.land-star.us",
-      CAMPAIGN_ADMIN_EMAILS: "assistant3@land-star.us"
-    }),
-    encoding: "utf8"
-  });
-  assert.notEqual(missingData.status, 0);
-  assert.match(missingData.stderr, /CAMPAIGN_DATA_DIR must be configured in production/i);
+test("production storage defaults to the persistent mount and administrator configuration remains required", function () {
+  assert.equal(resolveCampaignDataDir({ NODE_ENV: "production" }, root), "/private/campaign-data");
+  assert.equal(
+    resolveCampaignDataDir({ NODE_ENV: "production", CAMPAIGN_DATA_DIR: "/mnt/campaign-data" }, root),
+    "/mnt/campaign-data"
+  );
+  assert.equal(resolveCampaignDataDir({ NODE_ENV: "test" }, root), path.join(root, "data"));
 
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "landstar-production-config-"));
   try {

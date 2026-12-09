@@ -3,13 +3,11 @@ const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
 const { pathToFileURL } = require("node:url");
+const { resolveCampaignDataDir } = require("./campaign-storage.cjs");
 
 const root = __dirname;
 const siteRoot = path.join(root, "site");
-const dataDir = process.env.CAMPAIGN_DATA_DIR || path.join(root, "data");
-if (process.env.NODE_ENV === "production" && !String(process.env.CAMPAIGN_DATA_DIR || "").trim()) {
-  throw new Error("CAMPAIGN_DATA_DIR must be configured in production.");
-}
+const dataDir = resolveCampaignDataDir(process.env, root);
 const suppressionFile = path.join(dataDir, "suppression.json");
 const suppressionInitializedFile = path.join(dataDir, ".suppression-initialized");
 const recipientTokenSecretFile = path.join(dataDir, ".recipient-token-secret");

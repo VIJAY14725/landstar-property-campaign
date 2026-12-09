@@ -20,6 +20,7 @@ if (-not (Test-Path -LiteralPath $outputDirectory -PathType Container)) {
 $requiredFiles = @(
   "app.js",
   "server.cjs",
+  "campaign-storage.cjs",
   "index.html",
   "vite.config.js",
   "campaign-builder.html",
@@ -89,7 +90,7 @@ try {
   $archive = [System.IO.Compression.ZipFile]::OpenRead($temporaryZip)
   try {
     $archiveEntries = @($archive.Entries | ForEach-Object { $_.FullName })
-    foreach ($file in @("package.json", "app.js", "index.html", "vite.config.js")) {
+    foreach ($file in @("package.json", "app.js", "campaign-storage.cjs", "index.html", "vite.config.js")) {
       if ($archiveEntries -notcontains $file) {
         throw "Production package is missing root-level file: $file"
       }
