@@ -1,8 +1,18 @@
+# Dependencies
 node_modules/
-dist/
-site/
-.vite/
+
+# Campaign recipient data
+campaign-recipients.csv
+
+# Runtime suppression data
+data/suppression.json
+data/.suppression-initialized
+
+# Environment variables
 .env
 .env.*
 !.env.example
+
+# Logs and cache
 *.log
+.vite/
