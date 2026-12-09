@@ -7,7 +7,7 @@
     "node": "^20.19.0 || >=22.12.0"
   },
   "scripts": {
-    "dev": "vite --host 127.0.0.1",
+    "dev": "node ./node_modules/vite/bin/vite.js --host 0.0.0.0",
     "build": "vite build",
     "preview": "vite preview",
     "test": "node --test server.test.js campaign-delivery.test.js",
