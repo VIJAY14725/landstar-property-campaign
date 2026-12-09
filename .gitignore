@@ -5,3 +5,4 @@ data/
 *.zip
 *.log
 campaign-recipients.csv
+node_modules/
