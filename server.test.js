@@ -42,6 +42,89 @@ test("production storage defaults to the persistent mount and administrator conf
   }
 });
 
+test("health check bypasses host authorization and allows only GET", async function (t) {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "landstar-health-check-"));
+  const child = spawn(process.execPath, [path.join(root, "server.cjs")], {
+    cwd: root,
+    env: Object.assign({}, process.env, {
+      NODE_ENV: "test",
+      PORT: "0",
+      CAMPAIGN_DATA_DIR: dataDir,
+      CAMPAIGN_PUBLIC_ORIGIN: "https://campaign.land-star.us"
+    }),
+    stdio: ["ignore", "pipe", "pipe"]
+  });
+  let stdout = "";
+  let stderr = "";
+  child.stdout.setEncoding("utf8");
+  child.stderr.setEncoding("utf8");
+  child.stdout.on("data", chunk => { stdout += chunk; });
+  child.stderr.on("data", chunk => { stderr += chunk; });
+
+  t.after(async function () {
+    if (child.exitCode == null && child.signalCode == null) {
+      await new Promise(resolve => {
+        child.once("exit", resolve);
+        if (!child.kill()) resolve();
+      });
+    }
+    fs.rmSync(dataDir, { recursive: true, force: true });
+  });
+
+  const baseUrl = await new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("Health-check server did not start. " + stderr)), 5000);
+    child.once("error", error => {
+      clearTimeout(timer);
+      reject(error);
+    });
+    child.once("exit", code => {
+      clearTimeout(timer);
+      reject(new Error("Health-check server exited with code " + code + ". " + stderr));
+    });
+    child.stdout.on("data", function onData() {
+      const match = stdout.match(/listening on port (\d+)/);
+      if (!match) return;
+      child.stdout.removeListener("data", onData);
+      clearTimeout(timer);
+      resolve("http://127.0.0.1:" + match[1]);
+    });
+  });
+
+  function request(pathname, method) {
+    return new Promise((resolve, reject) => {
+      const req = http.request(baseUrl + pathname, {
+        method,
+        headers: { Host: "internal-health-monitor" }
+      }, response => {
+        let body = "";
+        response.setEncoding("utf8");
+        response.on("data", chunk => { body += chunk; });
+        response.on("end", () => resolve({ response, body }));
+      });
+      req.on("error", reject);
+      req.end();
+    });
+  }
+
+  const health = await request("/healthz", "GET");
+  assert.equal(health.response.statusCode, 200);
+  assert.equal(health.response.headers["cache-control"], "no-store");
+  assert.equal(health.response.headers["x-content-type-options"], "nosniff");
+  assert.deepEqual(JSON.parse(health.body), {
+    status: "ok",
+    service: "landstar-campaign"
+  });
+
+  const unsupportedMethod = await request("/healthz", "POST");
+  assert.equal(unsupportedMethod.response.statusCode, 405);
+  assert.equal(unsupportedMethod.response.headers.allow, "GET");
+  assert.deepEqual(JSON.parse(unsupportedMethod.body), { error: "Method not allowed" });
+
+  const unauthorizedHost = await request("/", "GET");
+  assert.equal(unauthorizedHost.response.statusCode, 403);
+  assert.deepEqual(JSON.parse(unauthorizedHost.body), { error: "Request host is not authorized." });
+});
+
 test("server refuses to regenerate a missing recipient-token signing key", function () {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "landstar-token-key-"));
   try {

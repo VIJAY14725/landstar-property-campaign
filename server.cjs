@@ -806,6 +806,22 @@ async function handleApi(request, response, pathname, url) {
 }
 
 const server = http.createServer(async (request, response) => {
+  const url = new URL(request.url, "http://localhost");
+  if (url.pathname === "/healthz") {
+    if (request.method !== "GET") {
+      response.setHeader("Allow", "GET");
+      return sendJson(response, 405, { error: "Method not allowed" });
+    }
+    response.writeHead(200, {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff"
+    });
+    return response.end(JSON.stringify({
+      status: "ok",
+      service: "landstar-campaign"
+    }));
+  }
   response.setHeader("Content-Security-Policy",
     "default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; " +
     "form-action 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; " +
@@ -827,7 +843,6 @@ const server = http.createServer(async (request, response) => {
       return sendJson(response, 500, { error: "Campaign server configuration is invalid." });
     }
   }
-  const url = new URL(request.url, "http://localhost");
   if (url.pathname.startsWith("/api/")) return handleApi(request, response, url.pathname, url);
   if (url.pathname === "/unsubscribe") {
     if (request.method !== "GET") {
