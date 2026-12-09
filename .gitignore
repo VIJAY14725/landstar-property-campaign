@@ -1,8 +1,15 @@
+# Dependencies
 node_modules/
+
+# Private campaign data
 data/
+campaign-recipients.csv
+
+# Environment variables
 .env
 .env.*
+!.env.example
+
+# Archives and logs
 *.zip
 *.log
-campaign-recipients.csv
-node_modules/
