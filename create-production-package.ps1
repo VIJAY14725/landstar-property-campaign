@@ -28,7 +28,6 @@ $requiredFiles = @(
   "campaign-config.js",
   "campaign-delivery.js",
   "Logo.svg",
-  "preferences.html",
   "package.json",
   "package-lock.json",
   "README-Outlook-setup.md"
