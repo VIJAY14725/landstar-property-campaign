@@ -805,23 +805,31 @@ async function handleApi(request, response, pathname, url) {
   return sendJson(response, 404, { error: "Not found" });
 }
 
+// Managed hosting may probe HEAD /healthz or GET/HEAD / with an internal Host.
+function sendHealth(request, response) {
+  if (request.method !== "GET" && request.method !== "HEAD") {
+    response.setHeader("Allow", "GET, HEAD");
+    return sendJson(response, 405, { error: "Method not allowed" });
+  }
+  // Do not report readiness if the deployment is missing its built pages.
+  const ready = ["index.html", "campaign-builder.html"].every(name => {
+    try { return fs.statSync(path.join(siteRoot, name)).isFile(); }
+    catch (error) { return false; }
+  });
+  if (!ready) console.error("Campaign health check failed: built site pages missing.");
+  const body = JSON.stringify({ status: ready ? "ok" : "not-ready", service: "landstar-campaign" });
+  response.writeHead(ready ? 200 : 503, {
+    "Content-Type": "application/json; charset=utf-8",
+    "Content-Length": Buffer.byteLength(body),
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+  });
+  return response.end(request.method === "HEAD" ? undefined : body);
+}
+
 const server = http.createServer(async (request, response) => {
   const url = new URL(request.url, "http://localhost");
-  if (url.pathname === "/healthz") {
-    if (request.method !== "GET") {
-      response.setHeader("Allow", "GET");
-      return sendJson(response, 405, { error: "Method not allowed" });
-    }
-    response.writeHead(200, {
-      "Content-Type": "application/json; charset=utf-8",
-      "Cache-Control": "no-store",
-      "X-Content-Type-Options": "nosniff"
-    });
-    return response.end(JSON.stringify({
-      status: "ok",
-      service: "landstar-campaign"
-    }));
-  }
+  if (url.pathname === "/healthz" || url.pathname === "/Healthz") return sendHealth(request, response);
   response.setHeader("Content-Security-Policy",
     "default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; " +
     "form-action 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; " +
@@ -835,7 +843,18 @@ const server = http.createServer(async (request, response) => {
   const configuredOrigin = process.env.CAMPAIGN_PUBLIC_ORIGIN;
   if (configuredOrigin) {
     try {
-      if (new URL(configuredOrigin).host.toLowerCase() !== String(request.headers.host || "").toLowerCase()) {
+      const expectedHost = new URL(configuredOrigin).host.toLowerCase();
+      const receivedHost = String(request.headers.host || "").toLowerCase();
+      if (expectedHost !== receivedHost) {
+        const details = { expectedHost, receivedHost: receivedHost.slice(0, 250), method: request.method };
+        // A bare root read on an unfamiliar host may be a platform health probe.
+        // Only return non-sensitive readiness JSON: never serve the campaign UI,
+        // recipient links, or APIs under an unauthorized hostname.
+        if (request.url === "/" && (request.method === "GET" || request.method === "HEAD")) {
+          console.info("Campaign root health probe (noncanonical host): " + JSON.stringify(details));
+          return sendHealth(request, response);
+        }
+        console.warn("Campaign host rejected: " + JSON.stringify(details));
         return sendJson(response, 403, { error: "Request host is not authorized." });
       }
     } catch (error) {

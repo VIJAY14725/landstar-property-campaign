@@ -42,7 +42,7 @@ test("production storage defaults to the persistent mount and administrator conf
   }
 });
 
-test("health check bypasses host authorization and allows only GET", async function (t) {
+test("health checks support managed-host root probes without authorizing protected routes", async function (t) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "landstar-health-check-"));
   const child = spawn(process.execPath, [path.join(root, "server.cjs")], {
     cwd: root,
@@ -90,11 +90,11 @@ test("health check bypasses host authorization and allows only GET", async funct
     });
   });
 
-  function request(pathname, method) {
+  function request(pathname, method, host = "internal-health-monitor", headers = {}) {
     return new Promise((resolve, reject) => {
       const req = http.request(baseUrl + pathname, {
         method,
-        headers: { Host: "internal-health-monitor" }
+        headers: { ...headers, Host: host }
       }, response => {
         let body = "";
         response.setEncoding("utf8");
@@ -117,12 +117,40 @@ test("health check bypasses host authorization and allows only GET", async funct
 
   const unsupportedMethod = await request("/healthz", "POST");
   assert.equal(unsupportedMethod.response.statusCode, 405);
-  assert.equal(unsupportedMethod.response.headers.allow, "GET");
+  assert.equal(unsupportedMethod.response.headers.allow, "GET, HEAD");
   assert.deepEqual(JSON.parse(unsupportedMethod.body), { error: "Method not allowed" });
 
-  const unauthorizedHost = await request("/", "GET");
-  assert.equal(unauthorizedHost.response.statusCode, 403);
-  assert.deepEqual(JSON.parse(unauthorizedHost.body), { error: "Request host is not authorized." });
+  const rootProbe = await request("/", "GET");
+  assert.equal(rootProbe.response.statusCode, 200);
+  assert.deepEqual(JSON.parse(rootProbe.body), JSON.parse(health.body));
+  assert.equal(rootProbe.response.headers["cache-control"], "no-store");
+
+  const historicalPath = await request("/Healthz", "GET");
+  assert.equal(historicalPath.response.statusCode, 200);
+  assert.deepEqual(JSON.parse(historicalPath.body), JSON.parse(health.body));
+
+  for (const route of ["/", "/healthz", "/Healthz"]) {
+    const head = await request(route, "HEAD");
+    assert.equal(head.response.statusCode, 200);
+    assert.equal(head.body, "");
+  }
+
+  const canonicalRoot = await request("/", "GET", "campaign.land-star.us");
+  assert.equal(canonicalRoot.response.statusCode, 200);
+  assert.match(canonicalRoot.response.headers["content-type"], /text\/html/);
+  assert.match(canonicalRoot.body, /campaign-builder\.html/);
+
+  for (const [route, method] of [
+    ["/?probe=1", "GET"], ["/", "POST"], ["/campaign-builder.html", "GET"],
+    ["/api/authorize-sender", "POST"], ["/unsubscribe", "GET"],
+    ["/preferences.html", "GET"]
+  ]) {
+    const unauthorizedHost = await request(route, method, "internal-health-monitor", {
+      "X-Forwarded-Host": "campaign.land-star.us"
+    });
+    assert.equal(unauthorizedHost.response.statusCode, 403, method + " " + route);
+    assert.deepEqual(JSON.parse(unauthorizedHost.body), { error: "Request host is not authorized." });
+  }
 });
 
 test("server refuses to regenerate a missing recipient-token signing key", function () {

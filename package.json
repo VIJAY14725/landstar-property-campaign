@@ -14,9 +14,8 @@
     "start": "node app.js"
   },
   "dependencies": {
-    "@azure/msal-browser": "^5.30.0"
-  },
-  "devDependencies": {
+    "@azure/msal-browser": "^5.30.0",
     "vite": "^8.4.0"
-  }
+  },
+  "main": "app.js"
 }
