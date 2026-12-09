@@ -1,15 +1,22 @@
 # Dependencies
 node_modules/
 
-# Private campaign data
-data/
-campaign-recipients.csv
+# Build outputs
+dist/
+build/
 
 # Environment variables
 .env
 .env.*
 !.env.example
 
-# Archives and logs
-*.zip
+# Vite cache
+.vite/
+
+# Logs
 *.log
+npm-debug.log*
+
+# System files
+.DS_Store
+Thumbs.db
