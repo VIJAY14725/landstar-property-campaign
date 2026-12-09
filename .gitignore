@@ -1,12 +1,12 @@
+
 # Dependencies
 node_modules/
 
 # Campaign recipient data
 campaign-recipients.csv
 
-# Runtime suppression data
-data/suppression.json
-data/.suppression-initialized
+# Private runtime data
+/data/
 
 # Environment variables
 .env
@@ -16,3 +16,13 @@ data/.suppression-initialized
 # Logs and cache
 *.log
 .vite/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Temporary files
+*.tmp
