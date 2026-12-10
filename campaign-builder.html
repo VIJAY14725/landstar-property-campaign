@@ -1028,7 +1028,7 @@
           }
         });
         authClient.initialize().then(function(){
-          return authClient.handleRedirectPromise();
+          return null;
         }).then(function(result){
           var accounts=authClient.getAllAccounts();
           authAccount=result&&result.account?result.account:authClient.getActiveAccount();
