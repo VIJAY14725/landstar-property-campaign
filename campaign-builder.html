@@ -309,6 +309,7 @@
     var urlFields = ["PROPERTY_URL","ALL_PROPERTIES_URL","DIRECTORY_URL","NEWSLETTER_URL","VIEW_IN_BROWSER_URL","COMPANY_WEBSITE_URL","PREFERENCES_URL","UNSUBSCRIBE_URL"];
     var authClient = null;
     var authAccount = null;
+    var authInitializationStarted = false;
     var senderAuthorizationVerified = false;
     var senderAuthorizationRunning = false;
     var sendingCampaign = false;
@@ -317,6 +318,30 @@
     var campaignRunLocked = false;
     var activeCampaign = null;
     var campaignHistory = loadCampaignHistory();
+
+
+    var msalInteractionRunning = false;
+
+    function runMsalInteraction(operation){
+      if (msalInteractionRunning){
+        return Promise.reject(
+          new Error("Another Microsoft sign-in operation is already running. Please wait.")
+        );
+      }
+
+      msalInteractionRunning = true;
+
+      return Promise.resolve()
+      .then(operation)
+      .then(function(result){
+        msalInteractionRunning = false;
+        return result;
+      })
+      .catch(function (error){
+        msalInteractionRunning = false;
+        throw error;
+      })
+    }
 
     function loadCampaignHistory(){
       try{
@@ -996,9 +1021,11 @@
       document.getElementById("send-button").disabled=!authAccount||!senderAuthorizationVerified||sendingCampaign||campaignRunLocked||campaignPreflightRunning;
       document.getElementById("sign-out-button").hidden=!authAccount||!senderAuthorizationVerified;
       document.getElementById("sign-in-button").hidden=senderAuthorizationVerified;
-      document.getElementById("sign-in-button").disabled=senderAuthorizationRunning||!authClient;
+      document.getElementById("sign-in-button").disabled=senderAuthorizationRunning||msalInteractionRunning||sendingCampaign||campaignPreflightRunning||!authClient;
+      document.getElementById("sign-out-button").disabled=senderAuthorizationRunning||msalInteractionRunning||sendingCampaign||campaignPreflightRunning;
     }
     function initializeAuth(){
+      if(authInitializationStarted) return;
       var setup=window.LANDSTAR_AUTH;
       var config=setup&&setup.config;
       var secureOrigin=window.isSecureContext&&(location.protocol==="https:"||location.hostname==="localhost"||location.hostname==="127.0.0.1");
@@ -1019,6 +1046,7 @@
         updateSendAvailability();
         return;
       }
+      authInitializationStarted=true;
       try{
         authClient=new setup.PublicClientApplication({
           auth:{
@@ -1028,7 +1056,8 @@
           }
         });
         authClient.initialize().then(function(){
-          return null;
+          // Complete any pending redirect response before starting popup interactions.
+          return authClient.handleRedirectPromise();
         }).then(function(result){
           var accounts=authClient.getAllAccounts();
           authAccount=result&&result.account?result.account:authClient.getActiveAccount();
@@ -1075,43 +1104,69 @@
       }
     }
     function signIn(){
-      if(!authClient||senderAuthorizationRunning) return;
+      if(!authClient||senderAuthorizationRunning||msalInteractionRunning) return;
+
       var config=campaignConfig();
+
       senderAuthorizationRunning=true;
       updateSendAvailability();
-      authClient.loginPopup({scopes:["Mail.Send","User.Read"],prompt:"select_account"}).then(function(result){
-        if(!result.account||typeof result.account.tenantId!=="string"||
-            result.account.tenantId.toLowerCase()!==config.tenantId.toLowerCase()||
-            !isApprovedSenderEmail(result.account.username)){
-          throw new Error("Only explicitly approved sender mailboxes in the LAND-STAR tenant are permitted.");
+
+      runMsalInteraction(function(){
+        return authClient.loginPopup({
+          scopes:["Mail.Send","User.Read"],
+          prompt:"select_account"
+        });
+      }).then(function(result){
+        if(
+          !result.account||
+          typeof result.account.tenantId!=="string"||
+          result.account.tenantId.toLowerCase()!==config.tenantId.toLowerCase()||
+          !isApprovedSenderEmail(result.account.username)
+        ){
+          throw new Error(
+            "Only explicitly approved sender mailboxes in the LAND-STAR tenant are permitted."
+          );
         }
+
         authAccount=result.account;
         authClient.setActiveAccount(authAccount);
+
         return verifySenderWithServer(result.accessToken);
       }).then(function(verification){
         senderAuthorizationVerified=true;
-        authStatus.textContent="Signed in as "+verification.senderEmail+". This approved mailbox will send the campaign.";
+        authStatus.textContent=
+          "Signed in as "+verification.senderEmail+
+          ". This approved mailbox will send the campaign.";
       }).catch(function(error){
         authAccount=null;
         senderAuthorizationVerified=false;
         authClient.setActiveAccount(null);
-        authStatus.textContent="Sign-in failed: "+(error.message||String(error));
+
+        authStatus.textContent=
+          "Sign-in failed: "+(error.message||String(error));
       }).then(function(){
         senderAuthorizationRunning=false;
         updateSendAvailability();
       });
     }
     function signOut(){
-      if(!authClient||!authAccount) return;
-      authClient.logoutPopup({account:authAccount,mainWindowRedirectUri:location.href}).then(function(){
+      if(!authClient||!authAccount||senderAuthorizationRunning||msalInteractionRunning||sendingCampaign||campaignPreflightRunning) return;
+
+      senderAuthorizationRunning=true;
+      updateSendAvailability();
+
+      runMsalInteraction(function(){
+        return authClient.logoutPopup({account:authAccount,mainWindowRedirectUri:location.href});
+      }).then(function(){
         authAccount=null;
         senderAuthorizationVerified=false;
         authClient.setActiveAccount(null);
         authStatus.textContent="Signed out.";
-        document.getElementById("sign-in-button").disabled=false;
-        updateSendAvailability();
       }).catch(function(error){
         authStatus.textContent="Sign-out failed: "+(error.message||String(error));
+      }).then(function(){
+        senderAuthorizationRunning=false;
+        updateSendAvailability();
       });
     }
     function validateForSend(){
@@ -1234,11 +1289,21 @@
         card.appendChild(title);card.appendChild(meta);card.appendChild(button);host.appendChild(card);
       });
     }
-    function getAccessToken(){
-      var request={scopes:["Mail.Send","User.Read"],account:authAccount};
-      return authClient.acquireTokenSilent(request).catch(function(error){
-        if(error instanceof window.LANDSTAR_AUTH.InteractionRequiredAuthError)
-          return authClient.acquireTokenPopup(request);
+    function getAccessToken() {
+      var request = {
+        scopes: ["Mail.Send", "User.Read"],
+        account: authAccount
+      };
+
+      return authClient.acquireTokenSilent(request).catch(function (error) {
+        if (
+          error instanceof window.LANDSTAR_AUTH.InteractionRequiredAuthError
+        ) {
+          return runMsalInteraction(function () {
+            return authClient.acquireTokenPopup(request);
+          });
+        }
+
         throw error;
       });
     }
@@ -1533,10 +1598,16 @@
       loadDefaultLogo();
       authStatus.textContent="Open the private HTTPS hosted page to sign in and send. Local preview and downloads are available here.";
     }
-    window.addEventListener("landstar-auth-ready",function(){
+    function onLandstarAuthReady(){
       initializeAuth();
       loadDefaultLogo();
-    },{once:true});
+    }
+    // The auth module may have finished loading before this listener is registered.
+    if(window.LANDSTAR_AUTH_READY){
+      onLandstarAuthReady();
+    }else{
+      window.addEventListener("landstar-auth-ready",onLandstarAuthReady,{once:true});
+    }
     loadRecipients();
     refreshPreview();
   }());

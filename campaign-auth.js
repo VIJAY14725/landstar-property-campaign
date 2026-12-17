@@ -27,4 +27,6 @@ window.LANDSTAR_AUTH = {
   verifyCampaignDestinations: verifyCampaignDestinations
 };
 
+// Mark readiness before dispatch so late listeners can detect the loaded module.
+window.LANDSTAR_AUTH_READY = true;
 window.dispatchEvent(new Event("landstar-auth-ready"));
