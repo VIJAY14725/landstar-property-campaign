@@ -309,7 +309,6 @@
     var urlFields = ["PROPERTY_URL","ALL_PROPERTIES_URL","DIRECTORY_URL","NEWSLETTER_URL","VIEW_IN_BROWSER_URL","COMPANY_WEBSITE_URL","PREFERENCES_URL","UNSUBSCRIBE_URL"];
     var authClient = null;
     var authAccount = null;
-    var authInitializationStarted = false;
     var senderAuthorizationVerified = false;
     var senderAuthorizationRunning = false;
     var sendingCampaign = false;
@@ -1025,7 +1024,6 @@
       document.getElementById("sign-out-button").disabled=senderAuthorizationRunning||msalInteractionRunning||sendingCampaign||campaignPreflightRunning;
     }
     function initializeAuth(){
-      if(authInitializationStarted) return;
       var setup=window.LANDSTAR_AUTH;
       var config=setup&&setup.config;
       var secureOrigin=window.isSecureContext&&(location.protocol==="https:"||location.hostname==="localhost"||location.hostname==="127.0.0.1");
@@ -1046,7 +1044,6 @@
         updateSendAvailability();
         return;
       }
-      authInitializationStarted=true;
       try{
         authClient=new setup.PublicClientApplication({
           auth:{
@@ -1056,14 +1053,26 @@
           }
         });
         authClient.initialize().then(function(){
-          // Complete any pending redirect response before starting popup interactions.
-          return authClient.handleRedirectPromise();
+          // This app uses popup interactions only. Do not process a redirect response here.
+          return null;
         }).then(function(result){
           var accounts=authClient.getAllAccounts();
-          authAccount=result&&result.account?result.account:authClient.getActiveAccount();
-          if(!authAccount&&accounts.length===1) authAccount=accounts[0];
-          if(authAccount&&(typeof authAccount.tenantId!=="string"||authAccount.tenantId.toLowerCase()!==config.tenantId.toLowerCase()||
-              !isApprovedSenderEmail(authAccount.username))){
+          authAccount = result && result.account
+            ? result.account
+            : authClient.getActiveAccount();
+
+          if (!authAccount && accounts.length === 1) {
+            authAccount = accounts[0];
+          }
+
+          if (
+            authAccount &&
+            (
+              typeof authAccount.tenantId !== "string" ||
+              authAccount.tenantId.toLowerCase() !== config.tenantId.toLowerCase() ||
+              !isApprovedSenderEmail(authAccount.username)
+            )
+          ) {
             authAccount=null;
             authClient.setActiveAccount(null);
             authStatus.textContent="Rejected: only explicitly approved LAND-STAR sender mailboxes are permitted.";
@@ -1598,16 +1607,10 @@
       loadDefaultLogo();
       authStatus.textContent="Open the private HTTPS hosted page to sign in and send. Local preview and downloads are available here.";
     }
-    function onLandstarAuthReady(){
+    window.addEventListener("landstar-auth-ready",function(){
       initializeAuth();
       loadDefaultLogo();
-    }
-    // The auth module may have finished loading before this listener is registered.
-    if(window.LANDSTAR_AUTH_READY){
-      onLandstarAuthReady();
-    }else{
-      window.addEventListener("landstar-auth-ready",onLandstarAuthReady,{once:true});
-    }
+    },{once:true});
     loadRecipients();
     refreshPreview();
   }());
