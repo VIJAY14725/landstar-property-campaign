@@ -22,6 +22,7 @@ $requiredFiles = @(
   "server.cjs",
   "campaign-storage.cjs",
   "index.html",
+  "redirect.html",
   "vite.config.js",
   "campaign-builder.html",
   "campaign-auth.js",

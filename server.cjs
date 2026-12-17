@@ -812,7 +812,7 @@ function sendHealth(request, response) {
     return sendJson(response, 405, { error: "Method not allowed" });
   }
   // Do not report readiness if the deployment is missing its built pages.
-  const ready = ["index.html", "campaign-builder.html"].every(name => {
+  const ready = ["index.html", "campaign-builder.html", "redirect.html"].every(name => {
     try { return fs.statSync(path.join(siteRoot, name)).isFile(); }
     catch (error) { return false; }
   });

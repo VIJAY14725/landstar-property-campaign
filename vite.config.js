@@ -8,7 +8,8 @@ export default defineConfig({
     rollupOptions: {
       input: {
         index: "index.html",
-        campaignBuilder: "campaign-builder.html"
+        campaignBuilder: "campaign-builder.html",
+        authRedirect: "redirect.html"
       }
     }
   }

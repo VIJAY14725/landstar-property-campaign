@@ -5,66 +5,9 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="color-scheme" content="light">
   <title>LAND-STAR Campaign Builder</title>
-  <style>
-    :root{font-family:Inter,"Segoe UI",Arial,sans-serif;color:#1d2b34;background:#f3f6f7;font-synthesis:none}
-    *{box-sizing:border-box}
-    body{margin:0}
-    header{background:#173d50;color:#fff;padding:22px max(24px,calc((100vw - 1180px)/2))}
-    header strong{font-size:20px;letter-spacing:.02em}
-    header p{margin:8px 0 0;color:#d9e6ea;font-size:14px}
-    main{max-width:1180px;margin:26px auto;padding:0 20px 50px}
-    .intro{margin-bottom:20px}
-    .intro h1{font-size:27px;margin:0 0 8px}
-    .intro p{margin:0;color:#52636d;line-height:1.55}
-    .layout{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(340px,.9fr);gap:22px;align-items:start}
-    .panel{background:#fff;border:1px solid #dce4e7;border-radius:12px;box-shadow:0 4px 16px #163a4b0d}
-    .form-panel{padding:22px}
-    .preview-panel{position:sticky;top:16px;overflow:hidden}
-    .preview-head{padding:18px 20px;border-bottom:1px solid #e1e8eb}
-    .preview-head h2{margin:0;font-size:18px}
-    .preview-head p{margin:5px 0 0;color:#61717a;font-size:13px}
-    iframe{width:100%;height:760px;border:0;background:#f1f2f2}
-    fieldset{padding:0;margin:0 0 22px;border:0}
-    legend{width:100%;padding:0 0 10px;margin-bottom:12px;border-bottom:1px solid #e5ebed;font-size:16px;font-weight:700;color:#244b5c}
-    .fields{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-    .field{min-width:0}
-    .field.wide{grid-column:1/-1}
-    label{display:block;margin-bottom:6px;font-size:13px;font-weight:650}
-    label .required{color:#ae3e31}
-    input,textarea{width:100%;border:1px solid #cbd6da;border-radius:7px;padding:10px 11px;background:#fff;color:#1d2b34;font:inherit;font-size:14px}
-    input:focus,textarea:focus{outline:3px solid #cde2eb;border-color:#39728a}
-    textarea{min-height:74px;resize:vertical}
-    input[type=file]{padding:9px;font-size:13px}
-    .hint{display:block;margin-top:5px;color:#65757d;font-size:12px;line-height:1.4}
-    .upload-box{padding:14px;border:1px dashed #9bb2bc;border-radius:8px;background:#f8fbfc}
-    .upload-box+.upload-box{margin-top:12px}
-    .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:4px}
-    .auth-controls{display:flex;align-items:center;gap:10px;margin-top:14px}
-    .auth-status{font-size:13px;color:#d9e6ea}
-    button{border:0;border-radius:7px;padding:12px 16px;background:#24566d;color:#fff;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
-    button:hover{background:#174357}
-    button.secondary{background:#e8eff2;color:#23495a}
-    button.secondary:hover{background:#d9e6eb}
-    button:disabled{opacity:.5;cursor:not-allowed}
-    .status{margin-top:13px;padding:11px 12px;border-radius:7px;font-size:13px;line-height:1.5;white-space:pre-line}
-    .status:empty{display:none}
-    .status.error{background:#fff0ee;color:#8d2b20}
-    .status.success{background:#eaf6ef;color:#24603b}
-    .instructions{margin-top:18px;padding:16px;background:#f1f6f8;border-radius:8px;font-size:13px;line-height:1.55;color:#334c58}
-    .instructions h3{margin:0 0 7px;font-size:14px}
-    .instructions ol{margin:7px 0 0;padding-left:20px}
-    .privacy{font-size:12px;color:#65757d;margin-top:15px}
-    dialog{width:min(560px,calc(100% - 28px));border:1px solid #cbd6da;border-radius:12px;padding:22px;color:#1d2b34;box-shadow:0 12px 50px #102d3a55}
-    dialog::backdrop{background:#102d3a88}
-    dialog h2{margin:0 0 12px;font-size:20px}
-    dialog p{line-height:1.5}
-    .confirmation-check{display:flex;gap:9px;align-items:flex-start;margin:14px 0;font-size:14px;line-height:1.45}
-    .confirmation-check input{width:auto;margin-top:3px}
-    .dialog-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}
-    .send-progress{margin-top:12px;color:#52636d;font-size:13px}
-    @media(max-width:850px){.layout{grid-template-columns:1fr}.preview-panel{position:static}.preview-panel iframe{height:680px}}
-    @media(max-width:540px){main{padding:0 12px 30px;margin-top:18px}.form-panel{padding:16px}.fields{grid-template-columns:1fr}.field.wide{grid-column:auto}.preview-panel iframe{height:600px}header{padding:18px 16px}}
-  </style>
+  <style>:root{color:#1d2b34;font-synthesis:none;background:#f3f6f7;font-family:Inter,Segoe UI,Arial,sans-serif}*{box-sizing:border-box}body{margin:0}header{color:#fff;background:#173d50;padding:22px max(24px,50vw - 590px)}header strong{letter-spacing:.02em;font-size:20px}header p{color:#d9e6ea;margin:8px 0 0;font-size:14px}main{max-width:1180px;margin:26px auto;padding:0 20px 50px}.intro{margin-bottom:20px}.intro h1{margin:0 0 8px;font-size:27px}.intro p{color:#52636d;margin:0;line-height:1.55}.layout{grid-template-columns:minmax(0,1.1fr) minmax(340px,.9fr);align-items:start;gap:22px;display:grid}.panel{background:#fff;border:1px solid #dce4e7;border-radius:12px;box-shadow:0 4px 16px #163a4b0d}.form-panel{padding:22px}.preview-panel{position:sticky;top:16px;overflow:hidden}.preview-head{border-bottom:1px solid #e1e8eb;padding:18px 20px}.preview-head h2{margin:0;font-size:18px}.preview-head p{color:#61717a;margin:5px 0 0;font-size:13px}iframe{background:#f1f2f2;border:0;width:100%;height:760px}fieldset{border:0;margin:0 0 22px;padding:0}legend{color:#244b5c;border-bottom:1px solid #e5ebed;width:100%;margin-bottom:12px;padding:0 0 10px;font-size:16px;font-weight:700}.fields{grid-template-columns:1fr 1fr;gap:14px;display:grid}.field{min-width:0}.field.wide{grid-column:1/-1}label{margin-bottom:6px;font-size:13px;font-weight:650;display:block}label .required{color:#ae3e31}input,textarea{color:#1d2b34;width:100%;font:inherit;background:#fff;border:1px solid #cbd6da;border-radius:7px;padding:10px 11px;font-size:14px}input:focus,textarea:focus{border-color:#39728a;outline:3px solid #cde2eb}textarea{resize:vertical;min-height:74px}input[type=file]{padding:9px;font-size:13px}.hint{color:#65757d;margin-top:5px;font-size:12px;line-height:1.4;display:block}.upload-box{background:#f8fbfc;border:1px dashed #9bb2bc;border-radius:8px;padding:14px}.upload-box+.upload-box{margin-top:12px}.actions{flex-wrap:wrap;gap:10px;margin-top:4px;display:flex}.auth-controls{align-items:center;gap:10px;margin-top:14px;display:flex}.auth-status{color:#d9e6ea;font-size:13px}button{color:#fff;font:inherit;cursor:pointer;background:#24566d;border:0;border-radius:7px;padding:12px 16px;font-size:14px;font-weight:700}button:hover{background:#174357}button.secondary{color:#23495a;background:#e8eff2}button.secondary:hover{background:#d9e6eb}button:disabled{opacity:.5;cursor:not-allowed}.status{white-space:pre-line;border-radius:7px;margin-top:13px;padding:11px 12px;font-size:13px;line-height:1.5}.status:empty{display:none}.status.error{color:#8d2b20;background:#fff0ee}.status.success{color:#24603b;background:#eaf6ef}.instructions{color:#334c58;background:#f1f6f8;border-radius:8px;margin-top:18px;padding:16px;font-size:13px;line-height:1.55}.instructions h3{margin:0 0 7px;font-size:14px}.instructions ol{margin:7px 0 0;padding-left:20px}.privacy{color:#65757d;margin-top:15px;font-size:12px}dialog{color:#1d2b34;border:1px solid #cbd6da;border-radius:12px;width:min(560px,100% - 28px);padding:22px;box-shadow:0 12px 50px #102d3a55}dialog::backdrop{background:#102d3a88}dialog h2{margin:0 0 12px;font-size:20px}dialog p{line-height:1.5}.confirmation-check{align-items:flex-start;gap:9px;margin:14px 0;font-size:14px;line-height:1.45;display:flex}.confirmation-check input{width:auto;margin-top:3px}.dialog-actions{justify-content:flex-end;gap:10px;margin-top:20px;display:flex}.send-progress{color:#52636d;margin-top:12px;font-size:13px}@media (width<=850px){.layout{grid-template-columns:1fr}.preview-panel{position:static}.preview-panel iframe{height:680px}}@media (width<=540px){main{margin-top:18px;padding:0 12px 30px}.form-panel{padding:16px}.fields{grid-template-columns:1fr}.field.wide{grid-column:auto}.preview-panel iframe{height:600px}header{padding:18px 16px}}</style>
+  <script type="module" crossorigin src="./assets/campaignBuilder-Pzek9Nhq.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/Configuration-3XqFOqwk.js">
 </head>
 <body>
   <header>
@@ -168,8 +111,7 @@
       <button type="button" class="secondary" id="clear-campaign-history-button">Clear saved history</button>
       <button type="button" class="secondary" id="close-history-button">Close</button>
     </div>
-  </dialog>
-  <script type="module" src="./campaign-auth.js"></script>
+  </dialog>
   <script type="text/plain" id="email-template">
 <!doctype html>
 <html lang="en" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
@@ -309,7 +251,6 @@
     var urlFields = ["PROPERTY_URL","ALL_PROPERTIES_URL","DIRECTORY_URL","NEWSLETTER_URL","VIEW_IN_BROWSER_URL","COMPANY_WEBSITE_URL","PREFERENCES_URL","UNSUBSCRIBE_URL"];
     var authClient = null;
     var authAccount = null;
-    var authInitializationStarted = false;
     var senderAuthorizationVerified = false;
     var senderAuthorizationRunning = false;
     var sendingCampaign = false;
@@ -1025,7 +966,6 @@
       document.getElementById("sign-out-button").disabled=senderAuthorizationRunning||msalInteractionRunning||sendingCampaign||campaignPreflightRunning;
     }
     function initializeAuth(){
-      if(authInitializationStarted) return;
       var setup=window.LANDSTAR_AUTH;
       var config=setup&&setup.config;
       var secureOrigin=window.isSecureContext&&(location.protocol==="https:"||location.hostname==="localhost"||location.hostname==="127.0.0.1");
@@ -1046,7 +986,6 @@
         updateSendAvailability();
         return;
       }
-      authInitializationStarted=true;
       try{
         authClient=new setup.PublicClientApplication({
           auth:{
@@ -1056,14 +995,26 @@
           }
         });
         authClient.initialize().then(function(){
-          // This application uses popup flows only. Do not call handleRedirectPromise().
+          // This app uses popup interactions only. Do not process a redirect response here.
           return null;
         }).then(function(result){
           var accounts=authClient.getAllAccounts();
-          authAccount=result&&result.account?result.account:authClient.getActiveAccount();
-          if(!authAccount&&accounts.length===1) authAccount=accounts[0];
-          if(authAccount&&(typeof authAccount.tenantId!=="string"||authAccount.tenantId.toLowerCase()!==config.tenantId.toLowerCase()||
-              !isApprovedSenderEmail(authAccount.username))){
+          authAccount = result && result.account
+            ? result.account
+            : authClient.getActiveAccount();
+
+          if (!authAccount && accounts.length === 1) {
+            authAccount = accounts[0];
+          }
+
+          if (
+            authAccount &&
+            (
+              typeof authAccount.tenantId !== "string" ||
+              authAccount.tenantId.toLowerCase() !== config.tenantId.toLowerCase() ||
+              !isApprovedSenderEmail(authAccount.username)
+            )
+          ) {
             authAccount=null;
             authClient.setActiveAccount(null);
             authStatus.textContent="Rejected: only explicitly approved LAND-STAR sender mailboxes are permitted.";
@@ -1598,16 +1549,10 @@
       loadDefaultLogo();
       authStatus.textContent="Open the private HTTPS hosted page to sign in and send. Local preview and downloads are available here.";
     }
-    function onLandstarAuthReady(){
+    window.addEventListener("landstar-auth-ready",function(){
       initializeAuth();
       loadDefaultLogo();
-    }
-    // The auth module may have finished loading before this listener is registered.
-    if(window.LANDSTAR_AUTH_READY){
-      onLandstarAuthReady();
-    }else{
-      window.addEventListener("landstar-auth-ready",onLandstarAuthReady,{once:true});
-    }
+    },{once:true});
     loadRecipients();
     refreshPreview();
   }());
